@@ -1208,17 +1208,49 @@ model link_stats_chart_labels {
   chart_tags String @mysql.Text
 }
 
-model list_timezones {
-  id                    Int    @id @default(autoincrement())
-  country               String @mysql.VarChar(100)
-  country_timezone      String @mysql.VarChar(100)
-  timezone_name         String @mysql.VarChar(50)
-  day_light_offset_from String @mysql.VarChar(50)
-  day_light_offset_to   String @mysql.VarChar(50)
-  standred_offset_from  String @mysql.VarChar(50)
-  standred_offset_to    String @mysql.VarChar(50)
-  status                Int    @default(1)
+model one_source_events {
+  id              BigInt          @id @default(autoincrement()) @mysql.UnsignedBigInt
+  user_id         BigInt
+  heading         String          @default(dbgenerated("()")) @mysql.VarChar(512)
+  article         String          @mysql.LongText
+  date            DateTime        @mysql.Date
+  end_date        DateTime?       @mysql.Date
+  streaming_url   String?         @mysql.Text
+  start_time      DateTime        @mysql.Time(0)
+  end_time        DateTime        @mysql.Time(0)
+  mode            Int             @default(0) @mysql.TinyInt
+  image_url       String
+  live_status     Int             @default(0) @mysql.TinyInt
+  link            String?
+  timezone        String
+  address         String
+  deleted_at      DateTime?       @mysql.Timestamp(0)
+  created_at      DateTime?       @mysql.Timestamp(0)
+  updated_at      DateTime?       @mysql.Timestamp(0)
+  is_registered   Int             @default(0) @mysql.TinyInt
+  real_event_id   Int             @default(0)
+  poster_url      String          @default(dbgenerated("()")) @mysql.VarChar(255)
+  position        Int             @default(0)
+
+  // Relation to list_timezones
+  list_timezones  list_timezones  @relation("TimezoneRelation", fields: [timezone], references: [country_timezone], onUpdate: NoAction, onDelete: NoAction)
 }
+
+model list_timezones {
+  id                    Int                 @id @default(autoincrement())
+  country               String              @mysql.VarChar(100)
+  country_timezone      String              @mysql.VarChar(100) @unique
+  timezone_name         String              @mysql.VarChar(50)
+  day_light_offset_from String              @mysql.VarChar(50)
+  day_light_offset_to   String              @mysql.VarChar(50)
+  standred_offset_from  String              @mysql.VarChar(50)
+  standred_offset_to    String              @mysql.VarChar(50)
+  status                Int                 @default(1)
+
+  // Relation back to one_source_events
+  one_source_events     one_source_events[] @relation("TimezoneRelation")
+}
+
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model logger_emails {
@@ -1540,31 +1572,7 @@ model one_source_event_online_graph {
   @@index([event_id], map: "event_id_index")
 }
 
-/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
-model one_source_events {
-  id            BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
-  user_id       BigInt
-  heading       String    @default(dbgenerated("()")) @mysql.VarChar(512)
-  article       String    @mysql.LongText
-  date          DateTime  @mysql.Date
-  end_date      DateTime? @mysql.Date
-  streaming_url String?   @mysql.Text
-  start_time    DateTime  @mysql.Time(0)
-  end_time      DateTime  @mysql.Time(0)
-  mode          Int       @default(0) @mysql.TinyInt
-  image_url     String
-  live_status   Int       @default(0) @mysql.TinyInt
-  link          String?
-  timezone      String
-  address       String
-  deleted_at    DateTime? @mysql.Timestamp(0)
-  created_at    DateTime? @mysql.Timestamp(0)
-  updated_at    DateTime? @mysql.Timestamp(0)
-  is_registered Int       @default(0) @mysql.TinyInt
-  real_event_id Int       @default(0)
-  poster_url    String    @default(dbgenerated("()")) @mysql.VarChar(255)
-  position      Int       @default(0)
-}
+
 
 model one_source_podcasts {
   id           BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
