@@ -1,0 +1,3607 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource mysql {
+  provider = "mysql"
+  url      = env("MYSQL_DATABASE_URL")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model Event_registration {
+  id                       Int       @id @default(autoincrement())
+  user_id                  BigInt
+  company_id               BigInt
+  eventid                  Int?
+  Webinar_portal           String    @mysql.VarChar(216)
+  name                     String?   @default(dbgenerated("(0)")) @mysql.VarChar(255)
+  province                 String?   @mysql.VarChar(255)
+  speciality               String?   @mysql.VarChar(255)
+  jobTitle                 String    @default(dbgenerated("(0)")) @mysql.VarChar(255)
+  hospital                 String    @default(dbgenerated("(0)")) @mysql.VarChar(255)
+  prefer_time              String?   @mysql.VarChar(100)
+  study_site               String?   @mysql.VarChar(50)
+  city                     String    @default(dbgenerated("(0)")) @mysql.VarChar(255)
+  state                    String?   @mysql.VarChar(255)
+  register_time            DateTime? @mysql.DateTime(0)
+  time_zone                String?   @mysql.VarChar(20)
+  speaker                  String    @default(dbgenerated("(0)")) @mysql.VarChar(255)
+  virtual_or_live          String    @mysql.VarChar(255)
+  speaker_status           Int       @default(0) @mysql.TinyInt
+  is_blocked               Int       @default(0) @mysql.TinyInt
+  created                  DateTime  @default(now()) @mysql.Timestamp(0)
+  status                   Int       @default(0) @mysql.TinyInt
+  isDeleted                Int       @default(0)
+  isUnsubscribe            Int       @default(0) @mysql.TinyInt
+  cpd_sent                 Int?      @default(0)
+  is_call_request          Int       @default(0)
+  call_request_created     DateTime  @default(now()) @mysql.DateTime(0)
+  user_browser             String?   @mysql.VarChar(100)
+  user_operating_system    String?   @mysql.VarChar(100)
+  watched_stream_on        Int       @default(1) @mysql.TinyInt
+  hcp_status               String    @default(dbgenerated("(HCP)")) @mysql.VarChar(255)
+  is_hcp_checked           String?   @mysql.VarChar(25)
+  consent                  String    @mysql.Text
+  promotion_token          String?   @mysql.VarChar(255)
+  row_data                 String?   @mysql.Text
+  require_accommodation    Boolean   @default(false)
+  attend_networking_dinner Boolean   @default(false)
+  updated_at               DateTime  @default(now()) @mysql.DateTime(0)
+  bio                      String?   @mysql.Text
+  is_online                Int       @default(0) @mysql.TinyInt
+  mode                     String?   @default(dbgenerated("()")) @mysql.VarChar(255)
+  tracking_id              String    @default(dbgenerated("()")) @mysql.VarChar(255)
+
+  @@index([eventid], map: "event_index")
+}
+
+model GOCode {
+  id          Int      @id @default(autoincrement())
+  event_id    Int
+  gocodes     String   @mysql.VarChar(255)
+  created_by  String   @mysql.VarChar(255)
+  status      Boolean  @default(false)
+  assigned_to String   @default(dbgenerated("(N/A)")) @mysql.VarChar(150)
+  created_at  DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model Gocode_usage {
+  id      Int      @id @default(autoincrement())
+  gocode  String   @mysql.VarChar(512)
+  pdf_id  Int
+  counter Int
+  time    DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model Gocodes {
+  id            Int      @id @default(autoincrement())
+  Gocode        String   @mysql.VarChar(512)
+  time          DateTime @default(now()) @mysql.Timestamp(0)
+  device_status Int      @default(0) @mysql.TinyInt
+  location      String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  device_id     String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  device_detail String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  ip_address    String   @default(dbgenerated("()")) @mysql.VarChar(100)
+}
+
+model RTR_avg {
+  ID  Int    @id @default(autoincrement())
+  Url String @unique(map: "Url") @mysql.VarChar(255)
+  RTR Int
+}
+
+model RTR_userwise {
+  ID      Int    @id @default(autoincrement())
+  UUID    String @unique(map: "UUID") @mysql.VarChar(255)
+  DATE    String @mysql.VarChar(255)
+  Url     String @mysql.VarChar(255)
+  RTR     String @mysql.VarChar(255)
+  IP      String @mysql.VarChar(252)
+  Country String @mysql.VarChar(252)
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model TABLE_163 {
+  COL_1  String? @map("COL 1") @mysql.VarChar(10)
+  COL_2  BigInt? @map("COL 2")
+  COL_3  BigInt? @map("COL 3")
+  COL_4  Int?    @map("COL 4")
+  COL_5  String? @map("COL 5") @mysql.VarChar(19)
+  COL_6  String? @map("COL 6") @mysql.VarChar(19)
+  COL_7  String? @map("COL 7") @mysql.VarChar(10)
+  COL_8  String? @map("COL 8") @mysql.VarChar(19)
+  COL_9  Int?    @map("COL 9")
+  COL_10 String? @map("COL 10") @mysql.VarChar(19)
+  COL_11 String? @map("COL 11") @mysql.VarChar(19)
+  COL_12 String? @map("COL 12") @mysql.VarChar(10)
+  COL_13 String? @map("COL 13") @mysql.VarChar(10)
+
+  @@map("TABLE 163")
+  @@ignore
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model TABLE_164 {
+  COL_1  String? @map("COL 1") @mysql.VarChar(10)
+  COL_2  BigInt? @map("COL 2")
+  COL_3  BigInt? @map("COL 3")
+  COL_4  Int?    @map("COL 4")
+  COL_5  String? @map("COL 5") @mysql.VarChar(19)
+  COL_6  String? @map("COL 6") @mysql.VarChar(19)
+  COL_7  String? @map("COL 7") @mysql.VarChar(10)
+  COL_8  String? @map("COL 8") @mysql.VarChar(19)
+  COL_9  Int?    @map("COL 9")
+  COL_10 String? @map("COL 10") @mysql.VarChar(19)
+  COL_11 String? @map("COL 11") @mysql.VarChar(19)
+  COL_12 String? @map("COL 12") @mysql.VarChar(10)
+  COL_13 String? @map("COL 13") @mysql.VarChar(10)
+
+  @@map("TABLE 164")
+  @@ignore
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model TABLE_165 {
+  COL_1  String? @map("COL 1") @mysql.VarChar(10)
+  COL_2  BigInt? @map("COL 2")
+  COL_3  BigInt? @map("COL 3")
+  COL_4  Int?    @map("COL 4")
+  COL_5  String? @map("COL 5") @mysql.VarChar(19)
+  COL_6  String? @map("COL 6") @mysql.VarChar(19)
+  COL_7  String? @map("COL 7") @mysql.VarChar(10)
+  COL_8  String? @map("COL 8") @mysql.VarChar(19)
+  COL_9  Int?    @map("COL 9")
+  COL_10 String? @map("COL 10") @mysql.VarChar(19)
+  COL_11 String? @map("COL 11") @mysql.VarChar(19)
+  COL_12 String? @map("COL 12") @mysql.VarChar(10)
+  COL_13 String? @map("COL 13") @mysql.VarChar(10)
+
+  @@map("TABLE 165")
+  @@ignore
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model TABLE_170 {
+  COL_1  String? @map("COL 1") @mysql.VarChar(10)
+  COL_2  BigInt? @map("COL 2")
+  COL_3  BigInt? @map("COL 3")
+  COL_4  Int?    @map("COL 4")
+  COL_5  String? @map("COL 5") @mysql.VarChar(19)
+  COL_6  String? @map("COL 6") @mysql.VarChar(19)
+  COL_7  String? @map("COL 7") @mysql.VarChar(13)
+  COL_8  String? @map("COL 8") @mysql.VarChar(19)
+  COL_9  Int?    @map("COL 9")
+  COL_10 String? @map("COL 10") @mysql.VarChar(19)
+  COL_11 String? @map("COL 11") @mysql.VarChar(19)
+  COL_12 String? @map("COL 12") @mysql.VarChar(10)
+  COL_13 String? @map("COL 13") @mysql.VarChar(10)
+
+  @@map("TABLE 170")
+  @@ignore
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model TABLE_171 {
+  COL_1  String? @map("COL 1") @mysql.VarChar(10)
+  COL_2  BigInt? @map("COL 2")
+  COL_3  BigInt? @map("COL 3")
+  COL_4  Int?    @map("COL 4")
+  COL_5  String? @map("COL 5") @mysql.VarChar(19)
+  COL_6  String? @map("COL 6") @mysql.VarChar(19)
+  COL_7  String? @map("COL 7") @mysql.VarChar(13)
+  COL_8  String? @map("COL 8") @mysql.VarChar(19)
+  COL_9  Int?    @map("COL 9")
+  COL_10 String? @map("COL 10") @mysql.VarChar(19)
+  COL_11 String? @map("COL 11") @mysql.VarChar(19)
+  COL_12 String? @map("COL 12") @mysql.VarChar(10)
+  COL_13 String? @map("COL 13") @mysql.VarChar(10)
+
+  @@map("TABLE 171")
+  @@ignore
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model TABLE_176 {
+  COL_1  String? @map("COL 1") @mysql.VarChar(10)
+  COL_2  BigInt? @map("COL 2")
+  COL_3  Int?    @map("COL 3")
+  COL_4  Int?    @map("COL 4")
+  COL_5  Int?    @map("COL 5")
+  COL_6  String? @map("COL 6") @mysql.VarChar(34)
+  COL_7  Int?    @map("COL 7")
+  COL_8  String? @map("COL 8") @mysql.VarChar(41)
+  COL_9  String? @map("COL 9") @mysql.VarChar(10)
+  COL_10 String? @map("COL 10") @mysql.VarChar(10)
+  COL_11 String? @map("COL 11") @mysql.VarChar(10)
+  COL_12 Int?    @map("COL 12")
+  COL_13 Int?    @map("COL 13")
+  COL_14 String? @map("COL 14") @mysql.VarChar(19)
+  COL_15 String? @map("COL 15") @mysql.VarChar(19)
+  COL_16 String? @map("COL 16") @mysql.VarChar(4)
+
+  @@map("TABLE 176")
+  @@ignore
+}
+
+model activate_code_downloads {
+  id            Int      @id @default(autoincrement())
+  activate_code String   @mysql.VarChar(200)
+  pdf_id        Int
+  ip_address    String   @mysql.VarChar(200)
+  user_id       Int
+  time          DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model activity_cron {
+  id         Int      @id @unique(map: "id") @default(autoincrement())
+  created_by BigInt
+  email      String   @mysql.VarChar(512)
+  pdf_id     Int      @default(0)
+  status     Boolean  @default(false)
+  created    DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model adds {
+  id                   Int    @id @default(autoincrement())
+  pdf_id               Int
+  user_id              Int
+  image                String @mysql.VarChar(100)
+  title                String @mysql.VarChar(100)
+  link                 String @mysql.VarChar(200)
+  publisher_link       String @mysql.Text
+  publisher_link_sec   String @mysql.Text
+  publisher_link_third String @mysql.Text
+}
+
+model agenda_and_speakers {
+  id                     BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  position               BigInt    @default(1) @mysql.UnsignedBigInt
+  symposium_highlight_id Int?
+  speaker_name           String
+  speaker_topic          String
+  speaker_image          String
+  created_at             DateTime? @mysql.Timestamp(0)
+  updated_at             DateTime? @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model api_stats {
+  id                Int      @id @default(autoincrement())
+  ncbi_data_id      Int
+  ip_address        String   @mysql.VarChar(150)
+  url               String   @mysql.VarChar(250)
+  seconds           Int
+  country           String   @mysql.VarChar(200)
+  city              String   @mysql.VarChar(200)
+  LatLong           String   @mysql.VarChar(200)
+  browser_info      String   @mysql.Text
+  date              DateTime @default(now()) @mysql.Timestamp(0)
+  read_more_clicked String   @default(dbgenerated("(y)")) @mysql.VarChar(4)
+}
+
+model app_build_Status {
+  id       Int      @id @default(autoincrement())
+  device   String   @mysql.VarChar(100)
+  build_no Decimal  @mysql.Decimal(50, 2)
+  created  DateTime @default(dbgenerated("(0000-00-00 00:00:00)")) @mysql.Timestamp(0)
+}
+
+model app_dummy_tbl {
+  id          Int      @id @default(autoincrement())
+  all_request String   @mysql.Text
+  response    String   @mysql.Text
+  created     DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model article_rating {
+  id            Int      @id @default(autoincrement())
+  user_id       BigInt
+  static_pdf_id BigInt
+  pdf_id        Int
+  ip_address    String   @mysql.VarChar(100)
+  rating        Int      @mysql.TinyInt
+  created       DateTime @default(now()) @mysql.DateTime(0)
+}
+
+model article_rating_msg {
+  id      Int      @id @default(autoincrement())
+  pdf_id  Int
+  message String   @mysql.VarChar(255)
+  display Int      @default(0) @mysql.TinyInt
+  created DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model article_survey_answers {
+  id                 Int       @id @default(autoincrement())
+  pdf_id             Int
+  survey_question_id Int?
+  answer             String?   @mysql.VarChar(250)
+  is_custom_answer   Int?      @default(0) @mysql.TinyInt
+  status             Int?      @default(1) @mysql.TinyInt
+  created            DateTime? @mysql.DateTime(0)
+  modified           DateTime? @mysql.DateTime(0)
+  color_code         String?   @mysql.VarChar(100)
+  input_type         String    @mysql.VarChar(100)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model article_survey_questions {
+  id                  Int       @id @default(autoincrement())
+  speaker_name        String    @mysql.VarChar(255)
+  group_id            Int
+  company_id          BigInt?
+  pdf_id              Int?
+  question            String?   @mysql.Text
+  answer_type         String?   @mysql.VarChar(40)
+  can_custom_answer   Int       @default(0) @mysql.TinyInt
+  custom_answer       String    @mysql.VarChar(255)
+  is_triggered        Int?      @default(0) @mysql.TinyInt
+  status              Int?      @default(1) @mysql.TinyInt
+  created             DateTime? @default(now()) @mysql.DateTime(0)
+  modified            DateTime? @default(now()) @mysql.DateTime(0)
+  show_answer_to_user Int       @mysql.TinyInt
+  is_display          Int       @default(1) @mysql.TinyInt
+  sort_order          Int
+}
+
+model article_survey_user_answers {
+  id                         Int       @id @default(autoincrement())
+  survey_question_id         Int?
+  survey_answer_id           String?   @mysql.VarChar(100)
+  survey_multiple_answer_ids String    @mysql.VarChar(255)
+  user_id                    BigInt?
+  user_answer                String?   @mysql.Text
+  status                     Int?      @default(1) @mysql.TinyInt
+  is_ignored                 Int       @default(0)
+  is_closed                  Int       @default(0)
+  created                    DateTime? @mysql.DateTime(0)
+  modified                   DateTime? @mysql.DateTime(0)
+  row_data                   String    @mysql.Text
+}
+
+model auth_group {
+  id                     Int                      @id @default(autoincrement())
+  name                   String                   @unique(map: "name") @mysql.VarChar(80)
+  auth_group_permissions auth_group_permissions[]
+  auth_user_groups       auth_user_groups[]
+}
+
+model auth_group_permissions {
+  id              Int             @id @default(autoincrement())
+  group_id        Int
+  permission_id   Int
+  auth_permission auth_permission @relation(fields: [permission_id], references: [id], onUpdate: Restrict, map: "auth_group_permissio_permission_id_84c5c92e_fk_auth_perm")
+  auth_group      auth_group      @relation(fields: [group_id], references: [id], onUpdate: Restrict, map: "auth_group_permissions_group_id_b120cbf9_fk_auth_group_id")
+
+  @@unique([group_id, permission_id], map: "auth_group_permissions_group_id_permission_id_0cd325b0_uniq")
+  @@index([permission_id], map: "auth_group_permissio_permission_id_84c5c92e_fk_auth_perm")
+}
+
+model auth_permission {
+  id                         Int                          @id @default(autoincrement())
+  name                       String                       @mysql.VarChar(255)
+  content_type_id            Int
+  codename                   String                       @mysql.VarChar(100)
+  auth_group_permissions     auth_group_permissions[]
+  django_content_type        django_content_type          @relation(fields: [content_type_id], references: [id], onUpdate: Restrict, map: "auth_permission_content_type_id_2f476e4b_fk_django_co")
+  auth_user_user_permissions auth_user_user_permissions[]
+
+  @@unique([content_type_id, codename], map: "auth_permission_content_type_id_codename_01ab375a_uniq")
+}
+
+model auth_user {
+  id                         Int                          @id @default(autoincrement())
+  password                   String                       @mysql.VarChar(128)
+  last_login                 DateTime?                    @mysql.DateTime(6)
+  is_superuser               Boolean
+  username                   String                       @unique(map: "username") @mysql.VarChar(150)
+  first_name                 String                       @mysql.VarChar(30)
+  last_name                  String                       @mysql.VarChar(150)
+  email                      String                       @mysql.VarChar(254)
+  is_staff                   Boolean
+  is_active                  Boolean
+  date_joined                DateTime                     @mysql.DateTime(6)
+  auth_user_groups           auth_user_groups[]
+  auth_user_user_permissions auth_user_user_permissions[]
+}
+
+model auth_user_groups {
+  id         Int        @id @default(autoincrement())
+  user_id    Int
+  group_id   Int
+  auth_group auth_group @relation(fields: [group_id], references: [id], onUpdate: Restrict, map: "auth_user_groups_group_id_97559544_fk_auth_group_id")
+  auth_user  auth_user  @relation(fields: [user_id], references: [id], onUpdate: Restrict, map: "auth_user_groups_user_id_6a12ed8b_fk_auth_user_id")
+
+  @@unique([user_id, group_id], map: "auth_user_groups_user_id_group_id_94350c0c_uniq")
+  @@index([group_id], map: "auth_user_groups_group_id_97559544_fk_auth_group_id")
+}
+
+model auth_user_user_permissions {
+  id              Int             @id @default(autoincrement())
+  user_id         Int
+  permission_id   Int
+  auth_permission auth_permission @relation(fields: [permission_id], references: [id], onUpdate: Restrict, map: "auth_user_user_permi_permission_id_1fbb5f2c_fk_auth_perm")
+  auth_user       auth_user       @relation(fields: [user_id], references: [id], onUpdate: Restrict, map: "auth_user_user_permissions_user_id_a95ead1b_fk_auth_user_id")
+
+  @@unique([user_id, permission_id], map: "auth_user_user_permissions_user_id_permission_id_14a6b632_uniq")
+  @@index([permission_id], map: "auth_user_user_permi_permission_id_1fbb5f2c_fk_auth_perm")
+}
+
+model auto_response_mail {
+  id            Int      @id @default(autoincrement())
+  user_id       Int
+  article_title String   @mysql.VarChar(512)
+  message       String   @mysql.VarChar(1024)
+  type          String   @mysql.VarChar(255)
+  created_by    Int
+  inserted_at   DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model billing_invoices {
+  id          Int      @id @default(autoincrement())
+  pdf_id      BigInt
+  invoice_num String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  price       Decimal  @mysql.Decimal(10, 2)
+  vat         Decimal  @mysql.Decimal(10, 2)
+  notes       String   @default(dbgenerated("()")) @mysql.VarChar(512)
+  status      String   @mysql.VarChar(255)
+  created     DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model bookmarks {
+  id        Int      @id @default(autoincrement())
+  user_id   Int
+  bookmark  String   @mysql.VarChar(250)
+  link      String   @mysql.VarChar(250)
+  timestamp DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model bounced_emails {
+  id         Int      @id @default(autoincrement())
+  emails     String   @mysql.VarChar(216)
+  status     String   @mysql.VarChar(100)
+  reason     String   @mysql.Text
+  date       DateTime @mysql.DateTime(0)
+  is_updated BigInt   @default(0)
+  created_at DateTime @default(now()) @mysql.DateTime(0)
+  user_id    BigInt   @default(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model campaign_jobs {
+  id                    BigInt    @id @default(autoincrement())
+  send_by               BigInt?
+  campaign_id           Int?
+  distribute_id         Int       @default(0)
+  is_webinar            Int       @default(0) @mysql.TinyInt
+  scheduling_date       String?   @mysql.VarChar(50)
+  retry_count           Int?      @default(0)
+  max_retries           Int?      @default(3)
+  processing_started_at DateTime? @mysql.DateTime(0)
+  status                Int       @default(0) @mysql.TinyInt
+  campaign_data         String?   @mysql.LongText
+  created_at            DateTime  @default(now()) @mysql.Timestamp(0)
+  updated_at            DateTime  @default(dbgenerated("(0000-00-00 00:00:00)")) @mysql.Timestamp(0)
+}
+
+model campaigns {
+  id   Int    @id @default(autoincrement())
+  name String @mysql.VarChar(100)
+}
+
+model certificate {
+  id             Int      @id @default(autoincrement())
+  pdf_link       String?  @default(dbgenerated("()")) @mysql.VarChar(255)
+  user_id        BigInt
+  pdfId          Int
+  is_regenerated Boolean  @default(false)
+  createdAt      DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model chat_link {
+  id             Int      @id @default(autoincrement())
+  event_id       Int      @default(0)
+  company_id     BigInt   @default(0)
+  chat_link_data String   @mysql.Text
+  created_date   DateTime @default(now()) @mysql.DateTime(0)
+}
+
+model cis_graph_data {
+  id            Int      @id @default(autoincrement())
+  send_by       BigInt   @default(0)
+  distribute_id Int      @default(0)
+  graph_name    String   @mysql.VarChar(100)
+  graph_data    String   @mysql.LongText
+  updated       DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model cis_graph_data_sample {
+  id            Int      @id @default(autoincrement())
+  send_by       BigInt   @default(0)
+  distribute_id Int      @default(0)
+  graph_name    String   @mysql.VarChar(100)
+  graph_data    String   @mysql.LongText
+  updated       DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model cis_hcp_graph {
+  id           Int      @id @default(autoincrement())
+  uploaded_by  BigInt
+  ibu          String   @mysql.VarChar(100)
+  total_reader String   @mysql.LongText
+  month        Int
+  year         Int
+  updated      DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model cis_hcp_graph_sample {
+  id           Int      @id @default(autoincrement())
+  uploaded_by  BigInt
+  ibu          String   @mysql.VarChar(100)
+  total_reader String   @mysql.LongText
+  month        Int
+  year         Int
+  updated      DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model colleague_ip_track {
+  id         Int      @id @default(autoincrement())
+  type       String   @mysql.VarChar(255)
+  ip         String   @mysql.VarChar(255)
+  event_code String   @mysql.VarChar(255)
+  created_at DateTime @mysql.Date
+}
+
+model common_survey {
+  id                    Int      @id @default(autoincrement())
+  guest_id              String   @mysql.VarChar(100)
+  event_id              Int
+  name                  String   @mysql.VarChar(100)
+  email                 String   @mysql.VarChar(255)
+  prefer_time           String   @mysql.VarChar(100)
+  question_related_time String   @mysql.VarChar(255)
+  other_name_1          String   @mysql.VarChar(100)
+  other_email_1         String   @mysql.VarChar(100)
+  other_study_1         String   @mysql.VarChar(100)
+  other_name_2          String   @mysql.VarChar(100)
+  other_email_2         String   @mysql.VarChar(100)
+  other_study_2         String   @mysql.VarChar(100)
+  other_name_3          String   @mysql.VarChar(100)
+  other_email_3         String   @mysql.VarChar(100)
+  other_study_3         String   @mysql.VarChar(100)
+  other_study_custom_1  String   @mysql.VarChar(100)
+  other_study_custom_2  String   @mysql.VarChar(100)
+  other_study_custom_3  String   @mysql.VarChar(100)
+  other_member          String   @mysql.VarChar(255)
+  created               DateTime @mysql.DateTime(0)
+}
+
+model compagian {
+  id         Int      @id @default(autoincrement())
+  name       String   @mysql.VarChar(255)
+  start_date DateTime @mysql.DateTime(0)
+  end_date   DateTime @mysql.DateTime(0)
+  created_by Int
+  status     Int      @default(1) @mysql.TinyInt
+  created_at DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model compagian_articles {
+  id           Int      @id @default(autoincrement())
+  compagian_id Int
+  article_ids  String   @mysql.VarChar(255)
+  created_by   Int
+  created_at   DateTime @default(now()) @mysql.Timestamp(0)
+  sort_by      String   @mysql.VarChar(255)
+}
+
+model company_smtp_details {
+  id               BigInt                               @id @default(autoincrement())
+  company_id       BigInt
+  host             String                               @mysql.VarChar(512)
+  port             Int
+  smtp_from        String                               @mysql.VarChar(100)
+  email            String                               @mysql.VarChar(512)
+  smtp_from_email  String                               @mysql.VarChar(100)
+  password         String                               @mysql.VarChar(512)
+  encryption_type  company_smtp_details_encryption_type @default(dbgenerated("(tls)"))
+  encryption_salt  String                               @mysql.VarChar(70)
+  is_authenticated Int
+  webex_url        String?                              @mysql.VarChar(250)
+  created          DateTime?                            @mysql.DateTime(0)
+  modified         DateTime?                            @mysql.DateTime(0)
+}
+
+model company_test_email_groups {
+  id         Int      @id @default(autoincrement())
+  company_id Int
+  name       String   @mysql.VarChar(100)
+  email      String   @mysql.VarChar(100)
+  status     Int      @default(1)
+  created    DateTime @default(now()) @mysql.DateTime(0)
+  modified   DateTime @default(now()) @mysql.DateTime(0)
+}
+
+model consent_setting_all {
+  id           Int      @id @default(autoincrement())
+  name         String   @mysql.VarChar(512)
+  value        String   @mysql.VarChar(100)
+  date         DateTime @default(now()) @mysql.DateTime(0)
+  library_id   BigInt
+  library_name String   @mysql.VarChar(216)
+  Language     Int      @default(0) @mysql.TinyInt
+}
+
+model contact_details {
+  id                  Int      @id @default(autoincrement())
+  user_id             BigInt
+  company_id          BigInt
+  event_id            Int      @default(0)
+  sent_to             BigInt?
+  phone               String?  @mysql.VarChar(255)
+  job                 String?  @mysql.VarChar(255)
+  name                String   @mysql.VarChar(255)
+  hospital            String   @mysql.VarChar(255)
+  call_timing         String   @mysql.VarChar(255)
+  check_all           String   @mysql.VarChar(255)
+  detail              String   @mysql.Text
+  created_at          DateTime @mysql.DateTime(0)
+  updated_at          DateTime @mysql.DateTime(0)
+  user_email          String   @mysql.VarChar(255)
+  mail_sent_to        String   @mysql.VarChar(255)
+  question_related_to String   @mysql.VarChar(255)
+  row_data            String   @mysql.Text
+  timezone            String?  @mysql.VarChar(100)
+}
+
+model contacts {
+  id         BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  created_at DateTime? @mysql.Timestamp(0)
+  updated_at DateTime? @mysql.Timestamp(0)
+}
+
+model content_time_tracks {
+  id            Int      @id @default(autoincrement())
+  user_pdf_id   Int
+  static_pdf_id Int
+  user_id       Int
+  pdf_id        Int
+  pdf_file_id   Int
+  page          Int
+  starttime     DateTime @mysql.DateTime(0)
+  endtime       DateTime @mysql.DateTime(0)
+  interval_sec  Float
+  quantity      String   @mysql.VarChar(255)
+  unique_id     String   @mysql.VarChar(150)
+  ip_address    String   @mysql.VarChar(100)
+  format        String   @mysql.VarChar(255)
+  desc          String   @mysql.Text
+}
+
+model contents {
+  id      Int    @id @default(autoincrement())
+  title   String @mysql.VarChar(100)
+  content String @mysql.Text
+}
+
+model countries {
+  id        BigInt @id @default(autoincrement()) @mysql.UnsignedBigInt
+  iso       String @mysql.VarChar(3)
+  name      String @mysql.VarChar(150)
+  phonecode Int
+  nicename  String @mysql.VarChar(80)
+  numcode   Int    @mysql.SmallInt
+}
+
+model countries1 {
+  id        Int     @id @default(autoincrement())
+  iso       String  @mysql.Char(2)
+  name      String  @mysql.VarChar(80)
+  nicename  String  @mysql.VarChar(80)
+  iso3      String? @mysql.Char(3)
+  numcode   Int?    @mysql.SmallInt
+  phonecode Int
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model cpd_categories {
+  id        Int     @id @default(autoincrement())
+  name      String  @mysql.VarChar(200)
+  credit    Int
+  status    Boolean @default(true)
+  user_type Int     @default(1)
+  language  String  @default(dbgenerated("(en)")) @mysql.VarChar(50)
+  lang_name String  @default(dbgenerated("(English)")) @mysql.VarChar(100)
+}
+
+model cpd_details {
+  id           Int      @id @default(autoincrement())
+  user_id      BigInt
+  company_id   Int
+  event_id     Int      @default(0)
+  name         String   @mysql.VarChar(255)
+  hpcsa_number String   @mysql.VarChar(255)
+  title        String   @mysql.VarChar(255)
+  work_place   String   @mysql.VarChar(255)
+  row_data     String   @mysql.Text
+  created_at   DateTime @default(now()) @mysql.DateTime(0)
+  modified     DateTime @default(now()) @mysql.DateTime(0)
+  timezone     String?  @mysql.VarChar(100)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model cpd_events {
+  id                  Int      @id @default(autoincrement())
+  cpd_category_id     Int
+  cpd_sub_category_id Int
+  user_id             Int
+  description         String   @mysql.VarChar(250)
+  credit              Decimal  @mysql.Decimal(10, 2)
+  created             DateTime @mysql.Date
+  clinical            Boolean  @default(true)
+  retention_value     Int      @default(0)
+  albert              Boolean  @default(false)
+  email               String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+}
+
+model cpd_questions {
+  unique_id    Int    @id @unique(map: "unique_id") @default(autoincrement())
+  id           Int
+  question     String @mysql.VarChar(250)
+  optional_ans String @mysql.Text
+  correct_ans  String @mysql.VarChar(10)
+  pdf_id       Int
+  status       Int    @mysql.TinyInt
+}
+
+model cpd_sub_categories {
+  id              Int      @id @default(autoincrement())
+  cpd_category_id Int
+  name            String   @mysql.VarChar(250)
+  created         DateTime @default(now()) @mysql.Timestamp(0)
+  status          Boolean  @default(true)
+}
+
+model cpd_tests {
+  id             Int      @id @default(autoincrement())
+  pdf_id         Int
+  user_id        Int
+  file_type      String   @mysql.VarChar(100)
+  name           String   @mysql.VarChar(250)
+  email          String   @mysql.VarChar(250)
+  currect_answer Int
+  test_detail    String   @mysql.Text
+  certificate    String   @mysql.VarChar(250)
+  created_at     DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model csv_users {
+  last_name String @mysql.VarChar(250)
+  email     String @mysql.VarChar(250)
+
+  @@ignore
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model custom_link_open_stats {
+  id            Int      @id @default(autoincrement())
+  url_id        Int
+  device        String   @mysql.VarChar(255)
+  redirect_link String   @mysql.VarChar(512)
+  user_details  String   @mysql.VarChar(512)
+  inserted_at   DateTime @default(now()) @mysql.Timestamp(0)
+  type          String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  ip_address    String   @default(dbgenerated("(0)")) @mysql.VarChar(100)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model customevent {
+  id                       Int       @id @default(autoincrement())
+  event_code               String    @unique(map: "event_code") @mysql.VarChar(100)
+  pdf_id                   Int?      @default(0)
+  user_id                  BigInt
+  title                    String    @mysql.VarChar(255)
+  favicon                  String    @default(dbgenerated("()")) @mysql.VarChar(255)
+  allday                   String?   @mysql.VarChar(50)
+  dateStart                DateTime  @mysql.DateTime(0)
+  dateStartHour            String    @default(dbgenerated("(12)")) @mysql.VarChar(50)
+  dateStartMin             Int       @default(0)
+  dateEnd                  DateTime  @mysql.DateTime(0)
+  dateEndHour              String    @default(dbgenerated("(12)")) @mysql.VarChar(50)
+  description              String    @mysql.VarChar(500)
+  location                 String?   @mysql.VarChar(255)
+  inputUrl                 String?   @mysql.VarChar(255)
+  created_at               DateTime  @default(now()) @mysql.Timestamp(0)
+  updated_at               DateTime? @mysql.Timestamp(0)
+  timezone                 String?   @mysql.VarChar(255)
+  country_timezone         String    @mysql.VarChar(25)
+  show_poll                Int       @default(0)
+  tag                      String?   @mysql.VarChar(255)
+  type                     String?   @mysql.VarChar(255)
+  dateEndMin               Int       @default(0)
+  custom_start_time        DateTime? @mysql.DateTime(0)
+  custom_end_time          DateTime? @mysql.DateTime(0)
+  recorded_video_link      String?   @mysql.Text
+  send_calander_attachment Int       @default(1) @mysql.TinyInt
+  is_client_stream         Int       @default(0) @mysql.TinyInt
+  client_stream_url        String?   @mysql.VarChar(255)
+  is_live_webinar          Int       @default(1) @mysql.TinyInt
+  is_deleted               Int       @default(0)
+  raw_description          String?   @mysql.Text
+  is_chat_link_created     Int       @default(0) @mysql.TinyInt
+  is_live_stream_live      Int       @default(0) @mysql.TinyInt
+  is_onesource_event       Int       @default(0) @mysql.TinyInt
+  live_status              Int       @default(0) @mysql.TinyInt
+  streaming_url            String?   @default(dbgenerated("()")) @mysql.VarChar(512)
+  poster_url               String    @default(dbgenerated("()")) @mysql.VarChar(255)
+  comment                  String    @mysql.Text
+  stream_type              Int       @default(0)
+  meeting_id               String?   @default(dbgenerated("()")) @mysql.VarChar(255)
+  meeting_pass             String?   @default(dbgenerated("()")) @mysql.VarChar(255)
+  pre_section_include      String?   @default(dbgenerated("()")) @mysql.VarChar(255)
+  section_include          String?   @default(dbgenerated("()")) @mysql.VarChar(255)
+  post_section_include     String?   @default(dbgenerated("()")) @mysql.VarChar(255)
+  streaming_features       String    @default(dbgenerated("()")) @mysql.VarChar(255)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model distribute_mail_templates {
+  id             Int      @id @default(autoincrement())
+  pdf_id         Int
+  pdf_all        String   @default(dbgenerated("([])")) @mysql.VarChar(512)
+  campaign_id    BigInt   @default(0)
+  send_by        BigInt
+  pharma_ids     String   @mysql.Text
+  list           String   @default(dbgenerated("(Single)")) @mysql.VarChar(250)
+  mail_content   String   @mysql.Text
+  sent_user_id   String   @mysql.LongText
+  opened_user_id String   @mysql.Text
+  tags           String   @mysql.Text
+  sent_at        DateTime @default(now()) @mysql.Timestamp(0)
+  goCode         String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  priority       Boolean  @default(false)
+  reminder       Int      @default(7) @mysql.TinyInt
+
+  @@index([id], map: "distribute_mail_templates_id")
+}
+
+model django_content_type {
+  id              Int               @id @default(autoincrement())
+  app_label       String            @mysql.VarChar(100)
+  model           String            @mysql.VarChar(100)
+  auth_permission auth_permission[]
+
+  @@unique([app_label, model], map: "django_content_type_app_label_model_76bd3d3b_uniq")
+}
+
+model doctor_lists {
+  id        Int    @id @default(autoincrement())
+  user_id   Int
+  practice  String @mysql.VarChar(100)
+  address1  String @mysql.VarChar(200)
+  address2  String @mysql.VarChar(200)
+  city      String @mysql.VarChar(50)
+  country   String @mysql.VarChar(50)
+  post_code String @mysql.VarChar(50)
+  date_st   String @mysql.VarChar(50)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model dummy_charts {
+  id        Int      @id @default(autoincrement())
+  pdf_id    Int
+  social    Int
+  website   Int
+  email     Int
+  banner    Int
+  sales_rep Int
+  date      DateTime @mysql.Date
+  type      Int
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model dynamic_templates {
+  id                  Int      @id @default(autoincrement())
+  user_id             BigInt   @default(0)
+  parent_template     Int      @default(0)
+  ibu                 String   @default(dbgenerated("(0)")) @mysql.VarChar(150)
+  name                String   @default(dbgenerated("(0)")) @mysql.VarChar(255)
+  source_code         String   @mysql.LongText
+  template_img        String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  created_at          DateTime @mysql.DateTime(0)
+  last_edit           DateTime @default(now()) @mysql.Timestamp(0)
+  language_code       Int      @default(0)
+  is_default_template Int      @default(0) @mysql.TinyInt
+  content_included    Int      @default(1)
+  approved            Int      @default(0) @mysql.TinyInt
+  content_sold_type   Int      @default(0)
+  type                Int      @default(0) @mysql.TinyInt
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model email_autoresponders {
+  id            Int       @id @default(autoincrement())
+  company_id    BigInt?
+  event_id      Int?
+  pdf_id        Int       @default(0)
+  subject       String?   @mysql.VarChar(200)
+  name          String    @default(dbgenerated("()")) @mysql.VarChar(200)
+  description   String    @default(dbgenerated("()")) @mysql.VarChar(255)
+  template      String?   @mysql.Text
+  template_code String    @mysql.VarChar(100)
+  template_img  String    @default(dbgenerated("()")) @mysql.VarChar(255)
+  sort_order    Int?      @mysql.TinyInt
+  status        Int?      @default(1) @mysql.TinyInt
+  approved      Int       @default(0) @mysql.TinyInt
+  created       DateTime? @mysql.DateTime(0)
+  modified      DateTime? @mysql.DateTime(0)
+}
+
+model email_stat_labels {
+  id          Int    @id @default(autoincrement())
+  event_id    Int
+  template_id Int
+  label_key   String @mysql.VarChar(100)
+  label_value String @mysql.VarChar(100)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model email_tags {
+  id          Int    @id @default(autoincrement())
+  created_by  BigInt
+  tags        String @mysql.Text
+  survey_tags String @mysql.Text
+}
+
+model event {
+  id            Int       @id @default(autoincrement())
+  title         String    @mysql.VarChar(255)
+  allday        String    @mysql.VarChar(50)
+  dateStart     DateTime  @mysql.DateTime(0)
+  dateStartHour Int       @default(12)
+  dateStartMin  Int       @default(1)
+  dateEnd       DateTime  @mysql.DateTime(0)
+  dateEndHour   Int       @default(12)
+  dateEndMin    Int       @default(1)
+  description   String    @mysql.VarChar(255)
+  location      String    @mysql.VarChar(255)
+  inputUrl      String    @mysql.VarChar(255)
+  created_at    DateTime  @default(now()) @mysql.Timestamp(0)
+  updated_at    DateTime? @mysql.Timestamp(0)
+}
+
+model event_collection {
+  id                    Int      @id @default(autoincrement())
+  created_by            BigInt
+  event_id              Int
+  unique_code           String   @mysql.VarChar(255)
+  title                 String   @mysql.VarChar(255)
+  topics                String   @mysql.VarChar(255)
+  raw_data              String   @mysql.Text
+  form_data             String   @mysql.Text
+  registration_popup    String   @mysql.Text
+  registration_popup_id Int      @default(0)
+  delete_status         Int      @mysql.TinyInt
+  deleted_at            DateTime @mysql.DateTime(0)
+  created_at            DateTime @mysql.DateTime(0)
+  updated_at            DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model event_collection_registration_popups {
+  id       Int      @id @default(autoincrement())
+  name     String   @mysql.VarChar(255)
+  image    String   @mysql.VarChar(255)
+  template String   @mysql.Text
+  type     Int      @mysql.TinyInt
+  created  DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model event_content {
+  id            Int      @id @default(autoincrement())
+  created_by    BigInt
+  event_id      BigInt
+  pdf_id        BigInt
+  sublink_id    BigInt
+  type          Int      @mysql.TinyInt
+  delete_status Int      @default(0) @mysql.TinyInt
+  created_at    DateTime @mysql.DateTime(0)
+  updated_at    DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model event_gocode {
+  id         Int      @id @default(autoincrement())
+  go_code    String   @mysql.VarChar(255)
+  user_name  String   @default(dbgenerated("(0)")) @mysql.VarChar(255)
+  user_id    String   @default(dbgenerated("(0)")) @mysql.VarChar(255)
+  event_name String   @mysql.VarChar(255)
+  created    DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model event_json_content {
+  id           Int      @id @unique(map: "id") @default(autoincrement())
+  event_code   String   @mysql.VarChar(40)
+  json_content String   @mysql.Text
+  custom_css   String   @mysql.Text
+  custom_js    String   @mysql.Text
+  created_at   DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model event_promo {
+  id         Int      @id @default(autoincrement())
+  created_by BigInt
+  event_id   Int
+  link       String   @mysql.VarChar(255)
+  created_at DateTime @mysql.DateTime(0)
+  updated_at DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model event_registration_popup {
+  id                     Int       @id @default(autoincrement())
+  event_id               BigInt
+  company_id             BigInt
+  content                String    @mysql.Text
+  extra_content_language String?   @mysql.Text
+  created_by             BigInt
+  created_at             DateTime? @default(now()) @mysql.DateTime(0)
+}
+
+model event_unsubscribers {
+  id       Int      @id @default(autoincrement())
+  user_id  BigInt
+  event_id Int
+  status   Int      @default(0) @mysql.TinyInt
+  created  DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model events_cron_data {
+  id         Int      @id @default(autoincrement())
+  send_by    BigInt   @default(0)
+  graph_name String   @mysql.Text
+  graph_data String   @mysql.Text
+  created    DateTime @default(now()) @mysql.Timestamp(0)
+  updated    DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model extra_event_invitations {
+  id          Int      @id @default(autoincrement())
+  company_id  BigInt
+  event_id    Int
+  template_id Int
+  invite_type Int
+  name        String   @mysql.VarChar(100)
+  title       Int?     @default(0) @mysql.TinyInt
+  email       String   @mysql.VarChar(100)
+  company     String?  @mysql.VarChar(100)
+  country     String?  @mysql.VarChar(100)
+  token       String   @mysql.VarChar(255)
+  status      Int
+  is_register Int      @default(0)
+  created     DateTime @mysql.DateTime(0)
+  modified    DateTime @mysql.DateTime(0)
+  row_data    String   @mysql.Text
+}
+
+model formats {
+  id         Int      @id @default(autoincrement())
+  name       String   @mysql.VarChar(512)
+  created_by BigInt
+  created_at DateTime @default(now()) @mysql.Timestamp(0)
+  updated_at DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model frontend_settings {
+  id                 BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  created_by         BigInt    @mysql.UnsignedBigInt
+  global_settings    String    @mysql.LongText
+  logo_setting       String    @mysql.LongText
+  body_background    String    @mysql.LongText
+  button_settings    String    @mysql.LongText
+  typography_setting String    @mysql.LongText
+  section_setting    String    @mysql.LongText
+  link_style_setting String    @mysql.LongText
+  footer_setting     String    @mysql.LongText
+  is_saved           Boolean   @default(false)
+  created_at         DateTime? @mysql.Timestamp(0)
+  updated_at         DateTime? @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model graph_calculated_data {
+  id         Int    @id @default(autoincrement())
+  user_id    Int
+  graph_data String @mysql.LongText
+  graph_type String @default(dbgenerated("(bubble)")) @mysql.VarChar(100)
+}
+
+model groups {
+  id   Int    @id @default(autoincrement())
+  name String @mysql.VarChar(50)
+}
+
+model hcp_rtr {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  created    DateTime @default(now()) @mysql.Timestamp(0)
+  pharma_id  Int
+  hcp_status Boolean  @default(false)
+}
+
+model hyperlink_tapped {
+  id      Int      @id @default(autoincrement())
+  pdf_id  Int
+  file_id Int      @default(0)
+  counter Int
+  created DateTime @default(now()) @mysql.Timestamp(0)
+  user_id Int
+}
+
+model ip_rtr {
+  id   Int      @id @default(autoincrement())
+  ip   String   @mysql.VarChar(100)
+  rtr  Int
+  date DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model job_applicants {
+  id                Int      @id @default(autoincrement())
+  pdf_id            Int
+  applicant_name    String   @mysql.VarChar(100)
+  applicant_email   String   @mysql.VarChar(100)
+  applicant_contact String   @mysql.VarChar(100)
+  cover_image_name  String   @default(dbgenerated("(0)")) @mysql.VarChar(255)
+  applicant_video   String   @mysql.VarChar(100)
+  applicant_pdf1    String   @mysql.VarChar(100)
+  applicant_pdf2    String   @mysql.VarChar(100)
+  status            Int      @default(1) @mysql.TinyInt
+  created           DateTime @mysql.DateTime(0)
+  modified          DateTime @mysql.DateTime(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model jobs {
+  id               BigInt   @id @default(autoincrement())
+  user_id          BigInt
+  created_by       BigInt   @default(0)
+  pdf_id           BigInt
+  campaign_id      BigInt
+  distribute_id    Int      @default(0)
+  campaign_jobs_id BigInt
+  status           Int      @mysql.TinyInt
+  email_opened     Int      @default(0) @mysql.TinyInt
+  content_opened   Int      @default(0) @mysql.TinyInt
+  created_at       DateTime @default(now()) @mysql.Timestamp(0)
+  updated_at       DateTime @default(dbgenerated("(0000-00-00 00:00:00)")) @mysql.Timestamp(0)
+}
+
+model key_words {
+  id           Int    @id @default(autoincrement())
+  specialty_id Int
+  keyword      String @mysql.VarChar(200)
+  ranking      Int    @mysql.TinyInt
+}
+
+model languages {
+  id       Int    @id @default(autoincrement())
+  label    String @mysql.VarChar(100)
+  key_slug String @mysql.VarChar(100)
+  language String @mysql.Char(50)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model link_relations {
+  id        Int    @id @default(autoincrement())
+  pdf_id    Int
+  linked_id Int
+  page      String @mysql.VarChar(100)
+}
+
+model link_stats_chart_labels {
+  id         Int    @id @default(autoincrement())
+  event_id   Int
+  tags       String @mysql.Text
+  chart_tags String @mysql.Text
+}
+
+model list_timezones {
+  id                    Int    @id @default(autoincrement())
+  country               String @mysql.VarChar(100)
+  country_timezone      String @mysql.VarChar(100)
+  timezone_name         String @mysql.VarChar(50)
+  day_light_offset_from String @mysql.VarChar(50)
+  day_light_offset_to   String @mysql.VarChar(50)
+  standred_offset_from  String @mysql.VarChar(50)
+  standred_offset_to    String @mysql.VarChar(50)
+  status                Int    @default(1)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model logger_emails {
+  id                      BigInt    @id @default(autoincrement())
+  company_id              BigInt?
+  event_id                Int?
+  campaign_id             Int?      @default(0)
+  email_autoresponser_id  Int?
+  invite_group_id         Int?
+  name                    String?   @mysql.VarChar(100)
+  email                   String?   @mysql.VarChar(230)
+  email_subject           String?   @mysql.VarChar(200)
+  is_read                 Int?      @default(0) @mysql.TinyInt
+  is_sent                 Int       @default(0) @mysql.TinyInt
+  is_link_open            Int       @default(0)
+  is_auto_login_link_open Int       @default(0)
+  is_register             Int       @default(0)
+  is_event_attend         Int       @default(0) @mysql.TinyInt
+  mail_env                String    @default(dbgenerated("(test)")) @mysql.VarChar(20)
+  status                  Int       @default(1) @mysql.TinyInt
+  created                 DateTime? @mysql.DateTime(0)
+  modified                DateTime? @mysql.DateTime(0)
+  time_zone               String?   @mysql.VarChar(50)
+  row_data                String?   @mysql.Text
+  is_deleted              Boolean   @default(false)
+  mail_sended_from        Int       @default(0) @mysql.TinyInt
+  share_event             BigInt    @default(0)
+
+  @@index([event_id, email_autoresponser_id, is_sent, email], map: "idx_logger_combined")
+  @@index([email], map: "idx_logger_email")
+  @@index([event_id, email_autoresponser_id], map: "idx_logger_event_auto")
+  @@index([is_sent], map: "idx_logger_is_sent")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model logger_emails1 {
+  id                      Int       @id @default(autoincrement())
+  company_id              BigInt?
+  event_id                Int?
+  email_autoresponser_id  Int?
+  invite_group_id         Int?
+  name                    String?   @mysql.VarChar(100)
+  email                   String?   @mysql.VarChar(230)
+  email_subject           String?   @mysql.VarChar(200)
+  is_read                 Int?      @default(0) @mysql.TinyInt
+  is_sent                 Int       @default(0) @mysql.TinyInt
+  is_link_open            Int       @default(0)
+  is_auto_login_link_open Int       @default(0)
+  is_register             Int       @default(0)
+  is_event_attend         Int       @default(0) @mysql.TinyInt
+  mail_env                String    @default(dbgenerated("(test)")) @mysql.VarChar(20)
+  status                  Int       @default(1) @mysql.TinyInt
+  created                 DateTime? @mysql.DateTime(0)
+  modified                DateTime? @mysql.DateTime(0)
+  time_zone               String?   @mysql.VarChar(50)
+  row_data                String?   @mysql.Text
+}
+
+model login_logs {
+  id            BigInt            @id @default(autoincrement()) @mysql.UnsignedBigInt
+  user_id       BigInt            @mysql.UnsignedBigInt
+  email         String            @default(dbgenerated("()"))
+  ip_address    String            @default(dbgenerated("()"))
+  payload       String?           @mysql.Text
+  user_agent    String            @default(dbgenerated("()"))
+  status        login_logs_status @default(dbgenerated("(failed)"))
+  error_message String?           @mysql.Text
+  access_token  String?           @mysql.Text
+  id_token      String?           @mysql.Text
+  login_time    DateTime          @default(now()) @mysql.Timestamp(0)
+  created_at    DateTime?         @default(now()) @mysql.Timestamp(0)
+  updated_at    DateTime?         @default(now()) @mysql.Timestamp(0)
+}
+
+model logout_records {
+  id      Int      @id @unique(map: "id") @default(autoincrement())
+  user_id BigInt
+  created DateTime @default(now()) @mysql.Timestamp(0)
+  updated DateTime @default(dbgenerated("(0000-00-00 00:00:00)")) @mysql.Timestamp(0)
+  status  Boolean  @default(false)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model mail_campaign_draft {
+  id                      Int      @id @default(autoincrement())
+  send_by                 BigInt
+  pdf_id                  Int
+  event_id                Int      @default(0)
+  email_auto_responder_id Int      @default(0)
+  tags                    String   @mysql.Text
+  creator                 String   @mysql.Text
+  campaign                String   @mysql.Text
+  subject                 String   @mysql.Text
+  description             String   @default(dbgenerated("()")) @mysql.VarChar(512)
+  campaign_data           String   @mysql.LongText
+  template                String?  @mysql.LongText
+  route_location          String   @mysql.Text
+  status                  Int      @mysql.TinyInt
+  contact_type            Int      @default(0) @mysql.TinyInt
+  created_at              DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model marketing_campaign_list {
+  id            Int      @id @default(autoincrement())
+  list_id       Int
+  status        String   @mysql.VarChar(50)
+  created_at    DateTime @mysql.DateTime(0)
+  updated_at    DateTime @default(dbgenerated("(0000-00-00 00:00:00)")) @mysql.Timestamp(0)
+  started_at    DateTime @default(dbgenerated("(0000-00-00 00:00:00)")) @mysql.Timestamp(0)
+  hash          String   @mysql.VarChar(512)
+  campaign      String   @mysql.VarChar(250)
+  email_sent    String   @mysql.LongText
+  email_clicked String   @mysql.LongText
+  email_opened  String   @mysql.LongText
+}
+
+model marketing_campaign_users {
+  id                     Int      @id @default(autoincrement())
+  campaignId             Int
+  campaign               String   @mysql.VarChar(512)
+  prospectId             String   @mysql.VarChar(512)
+  prospectFirstName      String   @mysql.VarChar(250)
+  prospectLastName       String   @mysql.VarChar(250)
+  prospectName           String   @mysql.VarChar(250)
+  sourcePage             String   @mysql.VarChar(300)
+  source                 String   @mysql.VarChar(300)
+  locality               String   @mysql.VarChar(300)
+  industry               String   @mysql.VarChar(300)
+  country                String   @mysql.VarChar(300)
+  prospectEmail          String   @mysql.VarChar(300)
+  skills                 String   @mysql.VarChar(500)
+  links                  String   @mysql.VarChar(150)
+  id_user                String   @mysql.VarChar(300)
+  customField_Bounced    String   @mysql.VarChar(300)
+  customField_Continent  String   @mysql.VarChar(100)
+  customField_Indication String   @mysql.VarChar(350)
+  customField_Job_Title  String   @mysql.VarChar(150)
+  Phone_No               String   @mysql.VarChar(50)
+  customField_Region     String   @mysql.VarChar(500)
+  customField_Therapy    String   @mysql.VarChar(500)
+  customField_Therapy2   String   @mysql.VarChar(500)
+  visited_at             DateTime @mysql.DateTime(0)
+  opened                 Boolean  @default(false)
+  clicked                Boolean  @default(false)
+  status                 String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+}
+
+model marketing_user_status_updated {
+  id                 Int      @id @default(autoincrement())
+  campaign_unique_id Int
+  prospectEmail      String   @mysql.VarChar(512)
+  status_old         String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  status_updated     DateTime @default(now()) @mysql.Timestamp(0)
+  status             String   @mysql.VarChar(512)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model marketing_users {
+  id          Int      @id @default(autoincrement())
+  email       String   @mysql.VarChar(250)
+  speciality  String   @mysql.VarChar(50)
+  fullname    String   @mysql.VarChar(250)
+  mail_A      Int      @mysql.TinyInt
+  mail_B      Int      @mysql.TinyInt
+  sent_mail_A Int      @default(0) @mysql.TinyInt
+  sent_mail_B Int      @default(0) @mysql.TinyInt
+  click_link  Int      @default(0) @mysql.TinyInt
+  sent_date   DateTime @mysql.DateTime(0)
+  group       Int      @default(1)
+  signup      Int      @default(0) @mysql.TinyInt
+  signup_date DateTime @mysql.DateTime(0)
+  opened      Int      @default(0) @mysql.TinyInt
+}
+
+model meeting_invites {
+  id          Int      @id @default(autoincrement())
+  schedule_id Int
+  name        String   @mysql.VarChar(100)
+  email       String   @mysql.VarChar(100)
+  created     DateTime @default(now()) @mysql.DateTime(0)
+  modified    DateTime @default(now()) @mysql.DateTime(0)
+}
+
+model meeting_records {
+  id          Int      @id @default(autoincrement())
+  meeting_id  Int
+  start_time  DateTime @mysql.DateTime(0)
+  end_time    DateTime @mysql.DateTime(0)
+  timezone    String   @mysql.VarChar(100)
+  record_path String   @mysql.VarChar(255)
+  created     DateTime @default(now()) @mysql.DateTime(0)
+  modified    DateTime @default(now()) @mysql.DateTime(0)
+}
+
+model meeting_schedules {
+  id          Int      @id @default(autoincrement())
+  code        String   @mysql.VarChar(100)
+  company_id  BigInt
+  event_id    Int
+  title       String   @mysql.VarChar(100)
+  description String   @mysql.Text
+  type        Int
+  date        DateTime @mysql.Date
+  start_time  DateTime @mysql.DateTime(0)
+  end_time    DateTime @mysql.DateTime(0)
+  timezone    String   @mysql.VarChar(100)
+  pdf_link    String   @mysql.VarChar(255)
+  created     DateTime @mysql.DateTime(0)
+  modified    DateTime @mysql.DateTime(0)
+}
+
+model migrations {
+  id        Int    @id @default(autoincrement()) @mysql.UnsignedInt
+  migration String @mysql.VarChar(255)
+  batch     Int
+}
+
+model octa_activity {
+  id          Int      @id @default(autoincrement())
+  user_id     BigInt
+  action      String   @mysql.VarChar(50)
+  tab         String   @mysql.VarChar(50)
+  fileheading Int
+  ip_address  String   @mysql.VarChar(32)
+  created     DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model octa_login_details {
+  id            Int       @id @default(autoincrement())
+  username      String    @mysql.VarChar(250)
+  email         String    @mysql.VarChar(150)
+  last_activity DateTime? @default(now()) @mysql.Timestamp(0)
+}
+
+model octa_media {
+  id        Int      @id @default(autoincrement())
+  type      String   @mysql.VarChar(50)
+  filename  String   @mysql.VarChar(250)
+  thumbnail String   @mysql.Text
+  title     String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  created   DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model octa_readers_read {
+  id       Int      @id @default(autoincrement())
+  user_id  Int
+  quantity Int
+  pdf_ids  String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  created  DateTime @default(now()) @mysql.Timestamp(0)
+  group_id Int      @default(0) @mysql.TinyInt
+}
+
+model octastaff_deduction {
+  id      Int      @id @default(autoincrement())
+  pdf_id  Int
+  user_id Int
+  email   String   @mysql.VarChar(512)
+  created DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model old_popup_templates {
+  id                Int       @id @default(autoincrement())
+  template          String    @mysql.Text
+  template2         String?   @mysql.Text
+  pdf_id            Int
+  created_by        Int
+  is_download       Int       @default(0)
+  language          Int
+  submit_text       String?   @mysql.VarChar(1024)
+  cancel_text       String?   @mysql.VarChar(1024)
+  close_btn_text    String    @default(dbgenerated("()")) @mysql.VarChar(255)
+  continue_btn_text String    @default(dbgenerated("()")) @mysql.VarChar(255)
+  created           DateTime? @mysql.DateTime(0)
+  modified          DateTime? @mysql.DateTime(0)
+}
+
+model one_source_answers {
+  id              BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  user_id         BigInt
+  question_id     BigInt
+  question_option String    @mysql.Text
+  deleted_at      DateTime? @mysql.Timestamp(0)
+  created_at      DateTime? @mysql.Timestamp(0)
+  updated_at      DateTime? @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model one_source_event_logins {
+  id            Int      @id @default(autoincrement())
+  user_id       BigInt
+  event_id      Int
+  user_agent    String   @mysql.Text
+  ip_address    String   @default(dbgenerated("(0:0:0:0)")) @mysql.VarChar(255)
+  extra_details String?  @mysql.Text
+  login_time    DateTime @mysql.DateTime(0)
+}
+
+model one_source_event_materials {
+  id          BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  event_id    BigInt
+  title       String?
+  description String?   @mysql.LongText
+  event_url   String?
+  file_type   String?
+  deleted_at  DateTime? @mysql.Timestamp(0)
+  created_at  DateTime? @mysql.Timestamp(0)
+  updated_at  DateTime? @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model one_source_event_online_graph {
+  id                 Int      @id @default(autoincrement())
+  event_id           Int
+  event_current_time String   @mysql.VarChar(255)
+  user_count         Int
+  user_ids           String   @mysql.Text
+  created            DateTime @default(now()) @mysql.DateTime(0)
+
+  @@index([event_id], map: "event_id_index")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model one_source_events {
+  id            BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  user_id       BigInt
+  heading       String    @default(dbgenerated("()")) @mysql.VarChar(512)
+  article       String    @mysql.LongText
+  date          DateTime  @mysql.Date
+  end_date      DateTime? @mysql.Date
+  streaming_url String?   @mysql.Text
+  start_time    DateTime  @mysql.Time(0)
+  end_time      DateTime  @mysql.Time(0)
+  mode          Int       @default(0) @mysql.TinyInt
+  image_url     String
+  live_status   Int       @default(0) @mysql.TinyInt
+  link          String?
+  timezone      String
+  address       String
+  deleted_at    DateTime? @mysql.Timestamp(0)
+  created_at    DateTime? @mysql.Timestamp(0)
+  updated_at    DateTime? @mysql.Timestamp(0)
+  is_registered Int       @default(0) @mysql.TinyInt
+  real_event_id Int       @default(0)
+  poster_url    String    @default(dbgenerated("()")) @mysql.VarChar(255)
+  position      Int       @default(0)
+}
+
+model one_source_podcasts {
+  id           BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  user_id      BigInt
+  heading      String    @mysql.VarChar(512)
+  sub_heading  String
+  podcast_url  String
+  live_status  Int       @default(0) @mysql.TinyInt
+  publish_date DateTime? @mysql.Timestamp(0)
+  deleted_at   DateTime? @mysql.Timestamp(0)
+  created_at   DateTime? @mysql.Timestamp(0)
+  updated_at   DateTime? @mysql.Timestamp(0)
+}
+
+model Highlight {
+  id             BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  position       BigInt    @default(1) @mysql.UnsignedBigInt
+  user_id        BigInt
+  heading        String    @default(dbgenerated("()")) @mysql.VarChar(512)
+  sub_heading    String    @default(dbgenerated("()"))
+  content        String?   @mysql.LongText
+  image_url      String    @default(dbgenerated("()"))
+  live_status    Int       @default(0) @mysql.TinyInt
+  highlight_type String    @default(dbgenerated("()")) @mysql.VarChar(255)
+  attach_content Int?      @default(0)
+  deleted_at     DateTime? @mysql.Timestamp(0)
+  created_at     DateTime? @mysql.Timestamp(0)
+  updated_at     DateTime? @mysql.Timestamp(0)
+
+  @@map("one_source_posts") // Maps Prisma model "Highlight" to table "one_source_posts"
+}
+
+model one_source_questions {
+  id             BigInt                              @id @default(autoincrement()) @mysql.UnsignedBigInt
+  user_id        BigInt
+  question_type  one_source_questions_question_type?
+  question_title String?                             @mysql.VarChar(512)
+  live_status    Int                                 @default(0) @mysql.TinyInt
+  position       Int                                 @default(0)
+  deleted_at     DateTime?                           @mysql.Timestamp(0)
+  created_at     DateTime?                           @mysql.Timestamp(0)
+  updated_at     DateTime?                           @mysql.Timestamp(0)
+}
+
+model one_source_ratings {
+  id           BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  video_id     BigInt    @default(0) @mysql.UnsignedBigInt
+  symposium_id BigInt    @default(0) @mysql.UnsignedBigInt
+  user_id      BigInt
+  rating       Int
+  created_at   DateTime? @mysql.Timestamp(0)
+  updated_at   DateTime? @mysql.Timestamp(0)
+  deleted_at   DateTime? @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model one_source_tracking {
+  id         BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  user_id    BigInt?
+  article_id BigInt?
+  action     String?   @mysql.VarChar(512)
+  flag       Int?      @default(0)
+  start_time DateTime? @mysql.Timestamp(0)
+  end_time   DateTime? @mysql.Timestamp(0)
+  deleted_at DateTime? @mysql.Timestamp(0)
+  created_at DateTime? @mysql.Timestamp(0)
+  updated_at DateTime? @mysql.Timestamp(0)
+}
+
+model one_source_user_activity {
+  id          BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  user_id     BigInt    @mysql.UnsignedBigInt
+  status      String?
+  login_time  DateTime? @mysql.Timestamp(0)
+  logout_time DateTime? @mysql.Timestamp(0)
+  last_update DateTime? @mysql.Timestamp(0)
+  deleted_at  DateTime? @mysql.Timestamp(0)
+  created_at  DateTime? @mysql.Timestamp(0)
+  updated_at  DateTime? @mysql.Timestamp(0)
+}
+
+model one_source_user_answers {
+  id          BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  question_id BigInt
+  option_id   BigInt
+  user_id     BigInt
+  created_at  DateTime? @mysql.Timestamp(0)
+  updated_at  DateTime? @mysql.Timestamp(0)
+  deleted_at  DateTime? @mysql.Timestamp(0)
+}
+
+model one_source_video_tracking {
+  id               BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  article_id       BigInt?   @mysql.UnsignedBigInt
+  action           String?
+  video_start_time DateTime? @mysql.Time(0)
+  video_end_time   DateTime? @mysql.Time(0)
+  user_id          BigInt?   @mysql.UnsignedBigInt
+  timestamp        DateTime? @mysql.Timestamp(0)
+  deleted_at       DateTime? @mysql.Timestamp(0)
+  created_at       DateTime? @mysql.Timestamp(0)
+  updated_at       DateTime? @mysql.Timestamp(0)
+}
+
+model one_source_videos {
+  id             BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  user_id        BigInt
+  heading        String    @default(dbgenerated("()")) @mysql.VarChar(512)
+  sub_heading    String    @default(dbgenerated("()"))
+  video_url      String    @default(dbgenerated("()"))
+  live_status    Int       @default(0) @mysql.TinyInt
+  video_duration DateTime  @default(dbgenerated("(00:00:00)")) @mysql.Time(0)
+  poster_url     String    @default(dbgenerated("()"))
+  deleted_at     DateTime? @mysql.Timestamp(0)
+  created_at     DateTime? @mysql.Timestamp(0)
+  updated_at     DateTime? @mysql.Timestamp(0)
+  position       BigInt    @default(1) @mysql.UnsignedBigInt
+}
+
+model one_source_visiters {
+  id         BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  ip_address String
+  user_agent String
+  medium     String
+  country    String
+  city       String
+  created_at DateTime? @mysql.Timestamp(0)
+  updated_at DateTime? @mysql.Timestamp(0)
+}
+
+model onlines {
+  id       Int      @id @default(autoincrement())
+  ip       String   @unique(map: "ip") @mysql.VarChar(200)
+  url      String?  @mysql.VarChar(255)
+  user_id  Int      @default(0)
+  modified DateTime @mysql.DateTime(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model pdf_action_stats {
+  id            Int      @id @default(autoincrement())
+  pdf_id        Int
+  user_id       Int      @default(0)
+  action_status Int      @mysql.TinyInt
+  ip_address    String   @mysql.VarChar(100)
+  created       DateTime @default(now()) @mysql.Timestamp(0)
+  name          String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  email         String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+}
+
+model pdf_annotation {
+  id              Int      @id @unique(map: "id") @default(autoincrement())
+  user_id         BigInt
+  pdf_id          BigInt
+  file_id         BigInt
+  annotation_data String   @mysql.Text
+  annotation_type String   @mysql.VarChar(50)
+  createdAt       DateTime @default(now()) @mysql.Timestamp(0)
+  updatedAt       DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model pdf_chat_box {
+  id           Int      @id @default(autoincrement())
+  user_id      BigInt   @default(0)
+  pdf_id       Int
+  message      String   @mysql.Text
+  created      DateTime @default(now()) @mysql.DateTime(0)
+  mail_sent    Boolean  @default(false)
+  name         String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  email        String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  company      String   @default(dbgenerated("(0)")) @mysql.VarChar(210)
+  phone        Int      @default(0)
+  reply_status Int      @default(0) @mysql.TinyInt
+}
+
+model pdf_code_tracks {
+  id         Int      @id @default(autoincrement())
+  code_id    String   @mysql.VarChar(12)
+  start_time DateTime @default(now()) @mysql.Timestamp(0)
+  ip_address String   @mysql.VarChar(100)
+  code_count Int
+}
+
+model pdf_codes {
+  id         Int      @id @default(autoincrement())
+  pdf_id     Int
+  code       String   @mysql.VarChar(12)
+  status     Int      @default(0) @mysql.TinyInt
+  apply_time DateTime @default(now()) @mysql.DateTime(0)
+  code_count Int      @default(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model pdf_files {
+  id             Int     @id @default(autoincrement())
+  pdf_id         Int
+  file_name      String  @mysql.VarChar(150)
+  chapter        String  @default(dbgenerated("(Chapter)")) @mysql.VarChar(100)
+  title          String  @mysql.VarChar(250)
+  language_id    Int     @default(0)
+  spc_id         Int     @default(0)
+  folder_name    String  @default(dbgenerated("(0)")) @mysql.VarChar(150)
+  totalp         Int
+  replace_pages  String  @default(dbgenerated("(0)")) @mysql.VarChar(100)
+  ie_allversion  Boolean @default(false)
+  pr_id          Int     @default(0)
+  chp_popup      String? @mysql.Text
+  existing_video Int     @default(0)
+}
+
+model pdf_language {
+  id      Int      @id @default(autoincrement())
+  name    String   @mysql.VarChar(216)
+  code    String   @mysql.VarChar(255)
+  status  Int      @default(1) @mysql.TinyInt
+  created DateTime @default(now()) @mysql.DateTime(0)
+}
+
+model pdf_links {
+  id          Int      @id @default(autoincrement())
+  pdf_id      BigInt
+  file_id     BigInt
+  file_name   String   @mysql.VarChar(255)
+  page_no     Int
+  link        String   @mysql.VarChar(255)
+  coordinates String   @mysql.VarChar(255)
+  created     DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model pdf_links_tracking {
+  id         Int      @id @default(autoincrement())
+  pdf_id     Int
+  file_id    Int
+  pageno     Int
+  link       String   @mysql.VarChar(255)
+  Ip_address String   @mysql.VarChar(100)
+  user_agent String   @mysql.Text
+  created    DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model pdf_lists {
+  ID        Int     @id @default(autoincrement())
+  Pdf_id    String? @mysql.VarChar(255)
+  Title     String  @mysql.VarChar(255)
+  Message_1 String? @mysql.Text
+  Message_2 String? @mysql.Text
+  Message_3 String? @mysql.Text
+  priority  String  @mysql.VarChar(255)
+  Format    String  @mysql.VarChar(255)
+  maxtime   Int?
+  mintime   Int?
+}
+
+model pdf_metas {
+  id         Int     @id @default(autoincrement())
+  pdf_id     Int
+  pdf_code   String  @mysql.VarChar(250)
+  meta_key   String  @mysql.VarChar(250)
+  meta_value String? @mysql.Text
+  link_type  String  @default(dbgenerated("(personal)")) @mysql.VarChar(250)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model pdf_rtrs {
+  id           Int     @id @default(autoincrement())
+  pdf_id       Int
+  pdf_file_id  Int     @default(0)
+  page         Int
+  maxtotaltime Decimal @mysql.Decimal(10, 2)
+  mintotaltime Decimal @mysql.Decimal(10, 2)
+  spc          Boolean @default(false)
+}
+
+model pdf_tags {
+  id      Int      @id @default(autoincrement())
+  user_id BigInt
+  tags    String   @mysql.Text
+  created DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model pdf_temp_links {
+  id          Int      @id @default(autoincrement())
+  file_name   String   @mysql.VarChar(255)
+  type        String   @mysql.VarChar(255)
+  page        Int
+  chapter     String   @mysql.VarChar(255)
+  link        String   @mysql.VarChar(255)
+  link_id     Int      @default(0)
+  coordinates String   @mysql.VarChar(255)
+  created     DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model pdf_time_tracks {
+  id             Int      @id @default(autoincrement())
+  user_pdf_id    Int
+  static_pdf_id  Int
+  user_id        BigInt
+  pdf_id         Int
+  pdf_file_id    Int      @default(0)
+  popup_video_id Int      @default(0)
+  page           Int
+  starttime      DateTime @default(now()) @mysql.Timestamp(0)
+  interval_sec   Float
+  unique_id      String   @mysql.VarChar(200)
+  ip_address     String   @mysql.VarChar(100)
+
+  @@index([interval_sec], map: "tracks_interval_sec_index")
+  @@index([ip_address], map: "tracks_ip_address_index")
+  @@index([pdf_id], map: "tracks_pdf_id_index")
+  @@index([user_id], map: "tracks_user_id_index")
+  @@index([user_pdf_id], map: "tracks_user_pdf_id_index")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model pdfs {
+  id                           Int      @id @default(autoincrement())
+  uploaded_by                  BigInt   @default(0)
+  sub_account_uploader_id      BigInt   @default(0)
+  licensed                     Int      @default(0) @mysql.TinyInt
+  pharma_id                    String   @mysql.VarChar(200)
+  code                         String   @mysql.VarChar(100)
+  rep_code                     Int
+  pdf_sub_title                String   @mysql.Text
+  title                        String   @mysql.VarChar(350)
+  prescribtion                 String   @mysql.VarChar(250)
+  pdf_file                     String   @mysql.VarChar(150)
+  pdf_thumb                    String   @mysql.VarChar(100)
+  pdf_logo                     String   @mysql.VarChar(100)
+  folder_name                  String   @default(dbgenerated("(wiley)")) @mysql.VarChar(100)
+  publisher_id                 BigInt
+  multiple_publisher           String   @default(dbgenerated("([\"\"])")) @mysql.VarChar(512)
+  status                       Int
+  file_type                    String   @default(dbgenerated("(pdf)")) @mysql.VarChar(50)
+  first_page_bg                String   @mysql.VarChar(50)
+  pdf_scale                    String   @default(dbgenerated("(auto)")) @mysql.VarChar(100)
+  ie_pdf_scale                 Int      @default(70)
+  limit                        Int      @default(0)
+  first_warning_limit          Int      @default(0)
+  sec_warning_limit            Int      @default(0)
+  limit_warning_mail_status    Int      @default(0) @mysql.TinyInt
+  counter                      Int
+  rep_counter                  Int
+  created                      DateTime @default(now()) @mysql.Timestamp(0)
+  updated_time                 DateTime @mysql.DateTime(0)
+  exp_datetime                 DateTime @default(dbgenerated("(0000-00-00 00:00:00)")) @mysql.Timestamp(0)
+  totalp                       Int
+  link_type                    String   @default(dbgenerated("(normal)")) @mysql.VarChar(50)
+  first_popup                  Boolean  @default(true)
+  only_first_popup             Int      @default(0) @mysql.TinyInt
+  first_popup_time             BigInt   @default(2000)
+  second_popup_time            Int      @default(15)
+  italian_bookmark_popup       Int      @default(0) @mysql.TinyInt
+  replace_pages                String   @default(dbgenerated("()")) @mysql.VarChar(100)
+  chk_html                     Boolean  @default(true)
+  chapter_thumb_setting        Int      @default(0) @mysql.TinyInt
+  allow_share                  Int      @default(0) @mysql.TinyInt
+  parent_id                    Int      @default(0)
+  lastRomanNumber              Int      @default(-1)
+  popup_email_content_language Int      @default(0) @mysql.TinyInt
+  list_email_secure            Int      @default(1) @mysql.TinyInt
+  certificate                  Int      @default(0) @mysql.TinyInt
+  woocommerce_title_id         String   @default(dbgenerated("(no)")) @mysql.VarChar(250)
+  tags                         String   @mysql.Text
+  delete_status                Int      @default(0) @mysql.TinyInt
+  deleted_at                   DateTime @mysql.DateTime(0)
+  allow_print                  Int      @mysql.TinyInt
+  allow_download               Boolean  @default(false)
+  allow_location               Boolean  @default(false)
+  allow_rating                 Int      @default(0) @mysql.TinyInt
+  allow_video                  Int      @default(0)
+  print_clicks                 Int      @default(0)
+  qr_brand                     Int      @default(0) @mysql.TinyInt
+  expire_link_email            Int      @default(0)
+  message                      String   @mysql.Text
+  priority                     Int      @default(2)
+  rtr                          Int      @default(0)
+  company                      String   @mysql.VarChar(512)
+  product                      String   @mysql.VarChar(512)
+  country                      String   @mysql.VarChar(512)
+  format                       String   @default(dbgenerated("(Article)")) @mysql.VarChar(512)
+  category                     String   @default(dbgenerated("(0)")) @mysql.VarChar(250)
+  docintel                     Int      @default(2) @mysql.TinyInt
+  medical                      String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  event                        String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  draft                        Boolean  @default(false)
+  library_owner                Int      @default(0)
+  thumbnail_order              String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  chat_box                     Boolean  @default(false)
+  ibu                          String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  spc_included                 Boolean  @default(false)
+  docintel_code                String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  uploaded_by_free             String?  @mysql.VarChar(512)
+  sales_id                     Int      @default(0)
+  production_id                Int      @default(0)
+  cost_center                  String   @default(dbgenerated("(0)")) @mysql.VarChar(100)
+  special_requirment           String   @mysql.Text
+  thumbnail_issue              Boolean  @default(false)
+  article_platform             Int      @default(1)
+  key_author                   String   @default(dbgenerated("()")) @mysql.VarChar(512)
+  is_global                    Boolean  @default(false)
+  pm_links                     String   @default(dbgenerated("(N/A)")) @mysql.VarChar(512)
+  trial_name                   String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  bind_type                    String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  trail_user_type              String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  irt                          Int      @default(0) @mysql.TinyInt
+  reader_mandatory             Int      @default(0) @mysql.TinyInt
+  production_notes             String?  @mysql.Text
+  pharma_user                  String   @default(dbgenerated("()")) @mysql.VarChar(512)
+  sold_unsold                  String   @default(dbgenerated("()")) @mysql.VarChar(512)
+  request_quote                Int?     @default(0) @mysql.TinyInt
+  updated_recent               DateTime @default(now()) @mysql.Timestamp(0)
+  pushed_flag_onesource        Int      @default(0) @mysql.TinyInt
+  pushed_article_flag          Int      @default(0)
+
+  @@index([uploaded_by], map: "uploaded_by_index")
+}
+
+model pdfs_content_message {
+  id         Int      @id @unique(map: "id") @default(autoincrement())
+  pdf_id     Int
+  page_no    Int
+  message    String   @mysql.VarChar(512)
+  created_by Int
+  created    DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model pdfs_old {
+  id                           Int      @id @default(autoincrement())
+  uploaded_by                  Int      @default(0)
+  licensed                     Int      @default(0) @mysql.TinyInt
+  pharma_id                    String   @mysql.VarChar(200)
+  code                         String   @mysql.VarChar(100)
+  rep_code                     Int
+  pdf_sub_title                String   @mysql.VarChar(150)
+  title                        String   @mysql.VarChar(350)
+  prescribtion                 String   @mysql.VarChar(250)
+  pdf_file                     String   @mysql.VarChar(100)
+  pdf_thumb                    String   @mysql.VarChar(100)
+  pdf_logo                     String   @mysql.VarChar(100)
+  folder_name                  String   @default(dbgenerated("(wiley)")) @mysql.VarChar(100)
+  publisher_id                 Int
+  status                       Int
+  file_type                    String   @default(dbgenerated("(pdf)")) @mysql.VarChar(50)
+  first_page_bg                String   @mysql.VarChar(50)
+  pdf_scale                    String   @default(dbgenerated("(auto)")) @mysql.VarChar(100)
+  ie_pdf_scale                 Int      @default(70)
+  limit                        Int      @default(0)
+  first_warning_limit          Int      @default(0)
+  sec_warning_limit            Int      @default(0)
+  limit_warning_mail_status    Int      @default(0) @mysql.TinyInt
+  counter                      Int
+  rep_counter                  Int
+  created                      DateTime @default(now()) @mysql.Timestamp(0)
+  totalp                       Int
+  link_type                    String   @default(dbgenerated("(normal)")) @mysql.VarChar(50)
+  first_popup                  Boolean  @default(true)
+  only_first_popup             Int      @default(0) @mysql.TinyInt
+  first_popup_time             BigInt   @default(20000)
+  second_popup_time            Int      @default(15)
+  italian_bookmark_popup       Int      @default(0) @mysql.TinyInt
+  replace_pages                String   @default(dbgenerated("()")) @mysql.VarChar(100)
+  chk_html                     Boolean  @default(true)
+  chapter_thumb_setting        Int      @default(0) @mysql.TinyInt
+  allow_share                  Int      @default(0) @mysql.TinyInt
+  parent_id                    Int      @default(0)
+  lastRomanNumber              Int      @default(-1)
+  popup_email_content_language Int      @default(0) @mysql.TinyInt
+  list_email_secure            Int      @default(0) @mysql.TinyInt
+  certificate                  Int      @default(0) @mysql.TinyInt
+  woocommerce_title_id         String   @default(dbgenerated("(no)")) @mysql.VarChar(250)
+  tags                         String   @mysql.Text
+  delete_status                Int      @default(0) @mysql.TinyInt
+  deleted_at                   DateTime @mysql.DateTime(0)
+  allow_print                  Int      @mysql.TinyInt
+  print_clicks                 Int      @default(0)
+  qr_brand                     Int      @default(0) @mysql.TinyInt
+  expire_link_email            Int
+  message                      String   @mysql.Text
+  priority                     Int
+  exp_datetime                 DateTime @mysql.DateTime(0)
+  rtr                          Int
+  company                      String   @mysql.VarChar(512)
+  product                      String   @mysql.VarChar(512)
+  country                      String   @mysql.VarChar(512)
+}
+
+model personal_access_tokens {
+  id             BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  tokenable_type String
+  tokenable_id   BigInt    @mysql.UnsignedBigInt
+  name           String
+  token          String    @unique(map: "personal_access_tokens_token_unique") @mysql.VarChar(64)
+  abilities      String?   @mysql.Text
+  last_used_at   DateTime? @mysql.Timestamp(0)
+  expires_at     DateTime? @mysql.Timestamp(0)
+  created_at     DateTime? @mysql.Timestamp(0)
+  updated_at     DateTime? @mysql.Timestamp(0)
+
+  @@index([tokenable_type, tokenable_id], map: "personal_access_tokens_tokenable_type_tokenable_id_index")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model pharma_lists {
+  id           Int      @id @default(autoincrement())
+  user_id      Int
+  publisher_id Int
+  limit        Int
+  created      DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model poll_answers {
+  id               Int       @id @default(autoincrement())
+  poll_question_id Int?
+  answer           String?   @mysql.VarChar(250)
+  is_custom_answer Int?      @default(0) @mysql.TinyInt
+  status           Int?      @default(1) @mysql.TinyInt
+  created          DateTime? @mysql.DateTime(0)
+  modified         DateTime? @mysql.DateTime(0)
+  color_code       String?   @mysql.VarChar(100)
+  input_type       String    @mysql.VarChar(100)
+
+  @@index([poll_question_id], map: "question_id_index")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model poll_questions {
+  id                    Int       @id @default(autoincrement())
+  parent_id             BigInt    @default(0)
+  speaker_name          String    @mysql.VarChar(255)
+  group_id              Int
+  company_id            BigInt?
+  event_id              Int?
+  question              String?   @mysql.Text
+  answer_type           String?   @mysql.VarChar(40)
+  can_custom_answer     Int       @default(0) @mysql.TinyInt
+  custom_answer         String    @mysql.VarChar(255)
+  is_triggered          Int?      @default(0) @mysql.TinyInt
+  status                Int?      @default(1) @mysql.TinyInt
+  created               DateTime? @default(now()) @mysql.DateTime(0)
+  modified              DateTime? @default(now()) @mysql.DateTime(0)
+  show_answer_to_user   Int       @mysql.TinyInt
+  show_question_to_user Int       @default(0) @mysql.TinyInt
+  is_display            Int       @default(1) @mysql.TinyInt
+  is_required           Int       @default(1) @mysql.TinyInt
+  graph_type            String?   @mysql.VarChar(128)
+  sort_order            Int
+  question_color        String    @default(dbgenerated("(#000000)")) @mysql.VarChar(32)
+  answer_color          String    @default(dbgenerated("(#000000)")) @mysql.VarChar(32)
+  add_comment           Int       @default(0) @mysql.TinyInt
+  reset_counter         Int       @default(0)
+  live_count            Int       @default(0)
+  slide_number          Int       @default(0)
+
+  @@index([company_id], map: "company_id")
+  @@index([event_id], map: "event_id")
+}
+
+model poll_user_answers {
+  id                       Int       @id @default(autoincrement())
+  poll_question_id         Int?
+  poll_answer_id           String?   @mysql.VarChar(100)
+  poll_multiple_answer_ids String?   @mysql.VarChar(255)
+  user_id                  String?   @mysql.VarChar(255)
+  guest_id                 String    @mysql.VarChar(255)
+  guest_name               String?   @mysql.VarChar(100)
+  user_answer              String?   @mysql.Text
+  speaker_name             String    @mysql.VarChar(255)
+  status                   Int?      @default(1) @mysql.TinyInt
+  is_ignored               Int       @default(0)
+  is_closed                Int       @default(0)
+  created                  DateTime? @mysql.DateTime(0)
+  modified                 DateTime? @mysql.DateTime(0)
+  row_data                 String    @mysql.Text
+  timezone                 String?   @mysql.VarChar(100)
+  user_comment             String    @mysql.Text
+
+  @@index([poll_answer_id], map: "poll_answer_id_index")
+  @@index([poll_question_id], map: "poll_question_id_index")
+  @@index([user_id], map: "user_id_index")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model popup_and_mail_content {
+  id           Int      @id @default(autoincrement())
+  name         String   @mysql.VarChar(200)
+  email        String   @mysql.VarChar(200)
+  pdf_id       Int
+  publisher_id Int
+  language     String   @mysql.VarChar(200)
+  content      String   @mysql.Text
+  created_at   DateTime @default(now()) @mysql.Timestamp(0)
+  platform     Boolean  @default(false)
+}
+
+model popup_display {
+  id      Int      @id @default(autoincrement())
+  pdf_id  BigInt
+  user_id BigInt
+  created DateTime @default(now()) @mysql.DateTime(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model popup_html_template {
+  id                Int       @id @default(autoincrement())
+  template          String    @mysql.Text
+  template2         String?   @mysql.Text
+  popup_type        Int       @default(0) @mysql.TinyInt
+  pdf_id            Int
+  created_by        BigInt
+  is_download       Int       @default(0)
+  share_popup       Boolean   @default(false)
+  chat_popup        Boolean   @default(false)
+  language          Int
+  submit_text       String?   @mysql.VarChar(1024)
+  cancel_text       String?   @mysql.VarChar(1024)
+  close_btn_text    String    @default(dbgenerated("()")) @mysql.VarChar(255)
+  continue_btn_text String    @default(dbgenerated("()")) @mysql.VarChar(255)
+  submit_popup      String?   @mysql.Text
+  cancel_popup      String?   @mysql.Text
+  created           DateTime? @default(now()) @mysql.DateTime(0)
+  modified          DateTime? @default(now()) @mysql.DateTime(0)
+  tags              String    @default(dbgenerated("(0)")) @mysql.VarChar(512)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model popup_templates {
+  id          Int       @id @default(autoincrement())
+  user_id     Int?
+  pdf_id      Int?
+  language_id Int?
+  template    String    @mysql.Text
+  status      Int?      @default(1) @mysql.TinyInt
+  created     DateTime? @mysql.DateTime(0)
+  modified    DateTime? @mysql.DateTime(0)
+}
+
+model prescription_lists {
+  id       Int      @id @default(autoincrement())
+  practice String   @mysql.VarChar(100)
+  user_id  Int      @default(0)
+  sha      String   @mysql.VarChar(50)
+  pct      String   @mysql.VarChar(50)
+  bnf_code String   @mysql.VarChar(200)
+  bnf_name String   @mysql.VarChar(200)
+  items    Int
+  nic      Float    @mysql.Float
+  act_cost Float    @mysql.Float
+  quantity Float    @mysql.Float
+  peried   DateTime @mysql.Date
+}
+
+model print_stats {
+  id         Int      @id @default(autoincrement())
+  pdf_id     Int
+  user_id    Int
+  click      Int      @mysql.TinyInt
+  clicked_at DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model profile_attributes {
+  id         Int      @id @default(autoincrement())
+  user_id    BigInt
+  slug       String   @mysql.VarChar(512)
+  value      String   @mysql.VarChar(512)
+  created_by BigInt
+  created    DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model profiles {
+  id                     Int      @id @default(autoincrement())
+  user_id                BigInt
+  webinar_event_id       Int?     @default(0)
+  created_by             BigInt   @default(0)
+  first_name             String?  @mysql.VarChar(255)
+  middle_name            String?  @mysql.VarChar(255)
+  last_name              String?  @mysql.VarChar(255)
+  country                String?  @mysql.VarChar(512)
+  company                String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  jobTitle               String?  @mysql.VarChar(250)
+  product                String?  @mysql.VarChar(250)
+  ad_hoc_groups          String   @mysql.VarChar(512)
+  alternative_email      String   @mysql.VarChar(250)
+  primary_phone          String   @mysql.VarChar(150)
+  alternative_phone      String   @mysql.VarChar(255)
+  company_size           String   @mysql.VarChar(512)
+  region_responsibility  String   @mysql.VarChar(512)
+  geo_designation        String   @mysql.VarChar(512)
+  therapy_area_new       String   @mysql.VarChar(512)
+  brand                  String   @mysql.VarChar(512)
+  note                   String   @mysql.MediumText
+  bug                    String   @mysql.MediumText
+  latest_date            String   @mysql.VarChar(512)
+  contact_type           String   @mysql.VarChar(250)
+  opened_email           String   @mysql.VarChar(50)
+  opened_content         String   @mysql.VarChar(50)
+  therapy_area           String   @mysql.VarChar(512)
+  indication             String   @mysql.Text
+  title                  String?  @default(dbgenerated("(0)")) @mysql.VarChar(200)
+  code                   String   @default(dbgenerated("(0)")) @mysql.VarChar(50)
+  hospital               String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  province               String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  Discipline             String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  indication2            String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  indication3            String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  ibu                    String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  speciality             String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  user_status            Int      @default(0) @mysql.TinyInt
+  created                DateTime @default(now()) @mysql.Timestamp(0)
+  territory              String   @default(dbgenerated("(0)")) @mysql.VarChar(510)
+  binded                 Boolean  @default(false)
+  user_type              String   @default(dbgenerated("(0)")) @mysql.VarChar(150)
+  sub_role               String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  affilation             String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  site_id                Int      @default(0)
+  site_number            String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  site_name              String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  site_address_street    String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  site_address_post_code String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  site_address_city      String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  IRT                    Boolean  @default(false)
+  institute              String?  @mysql.VarChar(255)
+  block_reminder         Int      @default(0) @mysql.TinyInt
+  is_disabled            Boolean? @default(false)
+
+  @@index([created_by], map: "created_by")
+  @@index([user_id], map: "user_id")
+}
+
+model profiles_extra {
+  id                Int       @id @default(autoincrement())
+  user_id           BigInt?
+  created_by        BigInt?
+  prospect          String?   @mysql.VarChar(255)
+  contact_ownership String?   @mysql.VarChar(255)
+  customer_type     String?   @mysql.VarChar(255)
+  type_of_contact   String?   @mysql.Text
+  contact_total     Int       @default(0)
+  company_website   String?   @mysql.VarChar(255)
+  address           String?   @mysql.Text
+  log_activity      String?   @mysql.Text
+  task              String?   @mysql.VarChar(255)
+  next_contact      DateTime? @mysql.DateTime(0)
+  local             String?   @mysql.VarChar(255)
+  opportunity_title String?   @mysql.VarChar(255)
+  Probability       String?   @mysql.VarChar(255)
+  weighted_value    String?   @mysql.VarChar(255)
+  quote_sent        String?   @mysql.VarChar(255)
+  quote_update      DateTime  @default(now()) @mysql.DateTime(0)
+  quote_valid_until DateTime? @mysql.DateTime(0)
+  pipeline          String?   @mysql.VarChar(255)
+  our_product       String?   @mysql.Text
+  opportunity_value String?   @mysql.VarChar(255)
+  chanel            String    @default(dbgenerated("()")) @mysql.VarChar(255)
+  created_at        DateTime? @default(now()) @mysql.DateTime(0)
+}
+
+model promotion_stat {
+  id            Int      @id @default(autoincrement())
+  user_id       BigInt
+  pdf_id        Int
+  static_id     Int
+  action        String   @mysql.VarChar(255)
+  group_clicked String   @default(dbgenerated("(0)")) @mysql.VarChar(100)
+  status        Int      @default(0) @mysql.TinyInt
+  ip_address    String   @mysql.VarChar(255)
+  created_at    DateTime @default(now()) @mysql.DateTime(0)
+  updated_at    DateTime @default(dbgenerated("(0000-00-00 00:00:00)")) @mysql.DateTime(0)
+}
+
+model publisher_pharma_full_rtr {
+  id                  Int      @id @default(autoincrement())
+  publisher_pharma_id Int
+  rtr                 String   @mysql.VarChar(255)
+  created_at          DateTime @default(now()) @mysql.DateTime(0)
+  updated_at          DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model publisher_pharma_fullmap {
+  id                  Int      @id @default(autoincrement())
+  publisher_pharma_id BigInt
+  map_data            String   @mysql.LongText
+  doc_list            String   @mysql.LongText
+  created_at          DateTime @default(now()) @mysql.DateTime(0)
+  updated_at          DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model reader_count {
+  id                    Int       @id @default(autoincrement())
+  user_id               BigInt
+  registered_readers    Int
+  ip_readers            Int
+  uploaded_readers      Int
+  stored_at             DateTime  @default(now()) @mysql.Timestamp(0)
+  register_reader_count String    @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  createdAt             DateTime? @mysql.Date
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model reader_lists {
+  id                    Int      @id @default(autoincrement())
+  name                  String   @mysql.VarChar(250)
+  user_id               String   @mysql.LongText
+  event_id              Int      @default(0)
+  list_type             Int      @default(0) @mysql.TinyInt
+  new_user_id           String   @mysql.LongText
+  created_by            BigInt
+  creator_name          String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  contact_type          String   @mysql.VarChar(250)
+  job_title             String   @mysql.VarChar(250)
+  company               String   @mysql.Text
+  country               String   @mysql.Text
+  product               String   @mysql.VarChar(250)
+  indication            String   @mysql.VarChar(250)
+  rtr                   String   @mysql.VarChar(250)
+  title_opened          String   @mysql.VarChar(250)
+  sales_contact         String   @mysql.VarChar(250)
+  created               DateTime @default(now()) @mysql.Timestamp(0)
+  company_size          String   @mysql.Text
+  geo_designation       String   @mysql.Text
+  region_responsibility String   @mysql.Text
+  therapy_area          String   @mysql.Text
+  bug                   String   @mysql.VarChar(50)
+  opened_email          String   @mysql.VarChar(50)
+  opened_content        String   @mysql.VarChar(50)
+  selected_filteres     String?  @mysql.Text
+}
+
+model redirect_links {
+  id            Int      @id @unique(map: "id") @default(autoincrement())
+  token         String?  @mysql.VarChar(512)
+  code          String?  @mysql.VarChar(214)
+  redirect_link String?  @mysql.VarChar(216)
+  created       DateTime @default(now()) @mysql.DateTime(0)
+}
+
+model related_ebook_deduction {
+  id         Int      @id @default(autoincrement())
+  ebook_id   Int
+  files_id   Int
+  pr_id      Int
+  ip_address String   @mysql.VarChar(200)
+  user_id    Int
+  user_pdf   Int
+  created    DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model reminder_log {
+  id            Int      @id @default(autoincrement())
+  user_id       BigInt
+  pdf_id        Int
+  send_by       BigInt
+  campaign_id   Int      @default(0)
+  distribute_id Int      @default(0)
+  status        Int      @mysql.TinyInt
+  created_at    DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model rep_doctor {
+  id        Int      @id @default(autoincrement())
+  rep_id    Int
+  doctor_id Int
+  created   DateTime @mysql.DateTime(0)
+}
+
+model reseller_accounts {
+  id          Int    @id @default(autoincrement())
+  reseller_id BigInt
+  account_id  BigInt
+}
+
+model reset_request {
+  id         Int      @id @default(autoincrement())
+  pdf_id     Int
+  cleared_on DateTime @default(now()) @mysql.Timestamp(0)
+  ip_address String   @mysql.VarChar(100)
+  cleared_by Int      @default(0)
+}
+
+model rtr_relations {
+  id      Int      @id @default(autoincrement())
+  pdf_id  Int
+  user_id BigInt
+  rtr     Int      @default(0)
+  updated DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model saleforce_contacts {
+  id                  Int      @id @default(autoincrement())
+  saleforce_unique_id String   @mysql.VarChar(512)
+  original_name       String   @mysql.VarChar(512)
+  created             DateTime @default(now()) @mysql.DateTime(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model savedpdf_repuser {
+  id         Int      @id @default(autoincrement())
+  uniquecode String   @mysql.VarChar(512)
+  pdfid      Int
+  status     Int      @default(0) @mysql.TinyInt
+  created    DateTime @default(dbgenerated("(0000-00-00 00:00:00)")) @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model share_article {
+  id          Int      @id @default(autoincrement())
+  user_id     BigInt
+  send_to     String   @mysql.VarChar(512)
+  pdf_id      Int
+  status      Int      @mysql.TinyInt
+  message     String   @mysql.Text
+  created     DateTime @default(now()) @mysql.Timestamp(0)
+  updated     DateTime @mysql.DateTime(0)
+  name        String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  email_from  String   @default(dbgenerated("()")) @mysql.VarChar(512)
+  name_from   String   @default(dbgenerated("()")) @mysql.VarChar(512)
+  type        Int      @default(0) @mysql.TinyInt
+  sent_status Int      @default(1)
+}
+
+model slug_value {
+  id         Int      @id @default(autoincrement())
+  created_by BigInt
+  slug       String   @mysql.VarChar(255)
+  value      String   @mysql.VarChar(512)
+  created_at DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model spc {
+  id                 Int      @id @default(autoincrement())
+  created_by         BigInt
+  title              String   @mysql.VarChar(512)
+  pharma_id          String   @mysql.VarChar(216)
+  multiple_publisher String   @mysql.VarChar(216)
+  file_name          String   @default(dbgenerated("(0)")) @mysql.VarChar(150)
+  length             String   @default(dbgenerated("(long)")) @mysql.VarChar(100)
+  country            String   @mysql.VarChar(512)
+  product            String   @default(dbgenerated("(0)")) @mysql.VarChar(216)
+  folder             String   @mysql.VarChar(100)
+  language           String   @mysql.VarChar(512)
+  IBU                String   @mysql.VarChar(100)
+  totalp             Int      @default(0)
+  created            DateTime @default(now()) @mysql.DateTime(0)
+  last_edit          DateTime @mysql.DateTime(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model spc_products {
+  id            Int      @id @default(autoincrement())
+  created_by    BigInt
+  parent_id     Int      @default(0)
+  product       String   @mysql.VarChar(512)
+  type          Int      @default(0) @mysql.TinyInt
+  category      Int      @default(0) @mysql.TinyInt
+  mandatory     Int      @default(0) @mysql.TinyInt
+  product_color String?  @default(dbgenerated("()")) @mysql.VarChar(255)
+  sort_order    Int      @default(0)
+  is_deleted    Int      @default(0) @mysql.TinyInt
+  date          DateTime @default(dbgenerated("(0000-00-00 00:00:00)")) @mysql.Timestamp(0)
+}
+
+model states {
+  id         BigInt @id @default(autoincrement()) @mysql.UnsignedBigInt
+  name       String @mysql.VarChar(30)
+  country_id Int    @default(1)
+}
+
+model static_pdfs {
+  id                  Int      @id @default(autoincrement())
+  pdf_id              Int
+  user_id             BigInt
+  pharma_id           Int
+  rep_id              Int
+  browsername         String   @mysql.VarChar(400)
+  countryname         String?  @mysql.VarChar(50)
+  ipadd               String?  @mysql.VarChar(100)
+  ip_address          String   @mysql.VarChar(100)
+  ip_address_optional String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  date                DateTime @mysql.Date
+  time                DateTime @mysql.Time(0)
+  city                String?  @mysql.VarChar(50)
+  address             String?  @mysql.Text
+  viewer_type         String   @default(dbgenerated("(reader)")) @mysql.VarChar(50)
+  userpdf_unique_code String   @mysql.VarChar(150)
+  campaign_name       String   @default(dbgenerated("(Email)")) @mysql.VarChar(150)
+  event               String   @default(dbgenerated("(0)")) @mysql.VarChar(250)
+
+  @@index([campaign_name], map: "campaign_name_index")
+  @@index([date], map: "date_index")
+  @@index([ip_address], map: "ip_address_index")
+  @@index([pdf_id], map: "pdf_id_index")
+  @@index([user_id], map: "user_id_index")
+  @@index([viewer_type], map: "viewer_type_index")
+}
+
+model survey_answers {
+  id           Int      @id @unique(map: "id") @default(autoincrement())
+  question_id  Int
+  option_text  String   @mysql.Text
+  date         DateTime @default(now()) @mysql.Timestamp(0)
+  updated_date DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model survey_creator_info {
+  id              Int      @id @default(autoincrement())
+  user_account_id BigInt
+  creator_name    String   @mysql.VarChar(512)
+  date            DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model survey_data {
+  id          Int      @id @default(autoincrement())
+  ip_address  String   @mysql.VarChar(100)
+  platform    String   @mysql.VarChar(255)
+  browser     String   @mysql.VarChar(100)
+  os          String   @mysql.VarChar(100)
+  survey_data String   @mysql.LongText
+  created     DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model survey_data_new {
+  id          Int      @id @default(autoincrement())
+  user_id     BigInt   @default(0)
+  form_type   Int      @default(0) @mysql.TinyInt
+  event_id    Int      @default(0)
+  survey_data String   @mysql.Text
+  created_at  DateTime @default(now()) @mysql.DateTime(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model survey_info {
+  id                      Int                        @id @default(autoincrement())
+  survey_title            String                     @mysql.VarChar(250)
+  subtitle                String                     @mysql.VarChar(250)
+  date                    DateTime?                  @default(now()) @mysql.Timestamp(0)
+  survey_type             Boolean                    @default(false)
+  creator_id              BigInt
+  admin_id                BigInt
+  tags                    String                     @mysql.VarChar(512)
+  unique_code             String                     @mysql.VarChar(512)
+  survey_thumbnail        String                     @mysql.Text
+  survey_link_title       String                     @mysql.VarChar(512)
+  survey_link_description String                     @mysql.VarChar(512)
+  survey_consent          survey_info_survey_consent
+  image_path              String                     @mysql.VarChar(100)
+  image_width             Int
+  image_headline          String                     @mysql.Text
+  image_body_text         String                     @mysql.VarChar(512)
+  is_draft                Boolean
+  current_route           String                     @mysql.VarChar(256)
+  is_deleted              Boolean                    @default(false)
+  updated_date            DateTime                   @default(now()) @mysql.Timestamp(0)
+  informed_go             String                     @default(dbgenerated("(0)")) @mysql.VarChar(100)
+  informed_email          String                     @default(dbgenerated("(0)")) @mysql.VarChar(100)
+}
+
+model survey_opening {
+  id              Int      @id @unique(map: "id") @default(autoincrement())
+  user_id         BigInt
+  user_ip_address String?  @default(dbgenerated("(0.0.0.0)")) @mysql.VarChar(50)
+  user_agent      String   @mysql.VarChar(255)
+  medium          String   @mysql.VarChar(50)
+  unique_code     String   @mysql.VarChar(50)
+  survey_id       Int
+  date            DateTime @default(now()) @mysql.Timestamp(0)
+  updated_date    DateTime @default(now()) @mysql.Timestamp(0)
+  dropoff         Boolean  @default(false)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model survey_questions {
+  id                     Int      @id @unique(map: "id") @default(autoincrement())
+  accordian_type         String   @mysql.VarChar(50)
+  type                   String   @mysql.VarChar(50)
+  question_text          String   @mysql.VarChar(512)
+  survey_id              BigInt
+  parent_id              BigInt   @default(0)
+  add_helper             Boolean
+  add_helper_description String   @mysql.VarChar(512)
+  is_mandatory           Boolean
+  is_mandatory_label     String   @mysql.VarChar(50)
+  is_visible             Boolean  @default(true)
+  style                  String   @mysql.VarChar(256)
+  sorting                Int
+  extra                  String   @mysql.Text
+  add_other_choice       Boolean
+  date                   DateTime @default(now()) @mysql.Timestamp(0)
+  updated_date           DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model survey_sublinks {
+  id           Int      @id @default(autoincrement())
+  survey_id    Int
+  delivery     String   @mysql.VarChar(100)
+  identifier   String   @mysql.VarChar(150)
+  unique_code  String   @mysql.VarChar(50)
+  tags         String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  date         DateTime @default(now()) @mysql.Timestamp(0)
+  updated_date DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model survey_submission_information {
+  id             Int      @id @default(autoincrement())
+  user_id        BigInt
+  name           String   @default(dbgenerated("()")) @mysql.VarChar(250)
+  email          String   @mysql.VarChar(50)
+  country        String   @mysql.VarChar(150)
+  ip_address     String   @mysql.VarChar(50)
+  user_agent     String   @mysql.VarChar(100)
+  consent        String   @mysql.VarChar(250)
+  survey_id      Int
+  is_deleted     Boolean  @default(false)
+  date           DateTime @default(now()) @mysql.Timestamp(0)
+  updated_date   DateTime @default(now()) @mysql.Timestamp(0)
+  completionTime Int      @default(0)
+  temp_token     String   @default(dbgenerated("(0)")) @mysql.VarChar(20)
+  opening_id     Int      @default(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model survey_template {
+  id                Int      @id @default(autoincrement())
+  template_html     Int
+  raw_html          String   @mysql.Text
+  custom_html       String?  @mysql.Text
+  created_by        Int
+  date              DateTime @default(now()) @mysql.Timestamp(0)
+  updated_date      DateTime @default(now()) @mysql.Timestamp(0)
+  survey_id         Int
+  new_template      Boolean  @default(false)
+  preview_thumbnail String?  @default(dbgenerated("()")) @mysql.VarChar(512)
+  is_deleted        Boolean  @default(false)
+  random_String     String   @default(dbgenerated("(0)")) @mysql.VarChar(20)
+}
+
+model survey_user_responses {
+  id           Int      @id @default(autoincrement())
+  user_id      BigInt
+  question_id  Int
+  answer_id    String   @mysql.VarChar(100)
+  comment      String   @mysql.VarChar(250)
+  survey_id    Int
+  is_deleted   Boolean  @default(false)
+  date         DateTime @default(now()) @mysql.Timestamp(0)
+  updated_date DateTime @default(now()) @mysql.Timestamp(0)
+  ip_address   String   @default(dbgenerated("(0)")) @mysql.VarChar(20)
+  temp_token   String   @default(dbgenerated("(0)")) @mysql.VarChar(20)
+  opening_id   Int      @default(0)
+}
+
+model survey_user_responses_temp {
+  id           Int      @id @default(autoincrement())
+  user_id      BigInt
+  question_id  Int
+  answer_id    String   @mysql.VarChar(100)
+  comment      String   @mysql.VarChar(250)
+  survey_id    Int
+  date         DateTime @default(now()) @mysql.Timestamp(0)
+  updated_date DateTime @default(now()) @mysql.Timestamp(0)
+  ip_address   String   @mysql.VarChar(20)
+  opening_id   Int
+}
+
+model symposium_highlights {
+  id              BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  user_id         BigInt
+  heading         String    @default(dbgenerated("()")) @mysql.VarChar(512)
+  sub_heading     String    @default(dbgenerated("()"))
+  content         String?   @mysql.LongText
+  show_rating     Int       @default(1) @mysql.TinyInt
+  image_url       String    @default(dbgenerated("()"))
+  material_title  String    @default(dbgenerated("(Materials)"))
+  speaker_img_url String    @default(dbgenerated("()"))
+  live_status     Int       @default(0) @mysql.TinyInt
+  position        Int       @default(0)
+  deleted_at      DateTime? @mysql.Timestamp(0)
+  created_at      DateTime? @mysql.Timestamp(0)
+  updated_at      DateTime? @mysql.Timestamp(0)
+}
+
+model symposium_materials {
+  id                     BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  position               BigInt    @default(1) @mysql.UnsignedBigInt
+  title                  String
+  file_id                Int?      @default(0)
+  symposium_highlight_id Int       @default(0)
+  cover_image            String    @mysql.Text
+  enable_download        Int       @default(0) @mysql.TinyInt
+  enable_save_to_library Int       @default(0) @mysql.TinyInt
+  enable_demo_download   Int       @default(0) @mysql.TinyInt
+  created_at             DateTime? @mysql.Timestamp(0)
+  updated_at             DateTime? @mysql.Timestamp(0)
+}
+
+model symposium_videos {
+  id             BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  position       BigInt    @default(1) @mysql.UnsignedBigInt
+  symposium_id   Int?
+  video_link_id  Int       @default(0)
+  heading        String    @default(dbgenerated("()")) @mysql.VarChar(512)
+  sub_heading    String?   @default(dbgenerated("()"))
+  video_url      String?
+  poster_url     String?
+  show_rating    Int       @default(1) @mysql.TinyInt
+  video_duration DateTime  @default(dbgenerated("(00:00:00)")) @mysql.Time(0)
+  deleted_at     DateTime? @mysql.Timestamp(0)
+  created_at     DateTime? @mysql.Timestamp(0)
+  updated_at     DateTime? @mysql.Timestamp(0)
+}
+
+model temp_article_table {
+  id      Int      @id @default(autoincrement())
+  ip      String   @mysql.VarChar(100)
+  country String   @mysql.VarChar(100)
+  datee   DateTime @mysql.DateTime(0)
+  rtr     Int
+  pages   String   @mysql.VarChar(80)
+}
+
+model temp_user_details {
+  id          Int      @id @default(autoincrement())
+  email       String   @mysql.VarChar(255)
+  name        String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  unsubscribe Int      @default(0) @mysql.TinyInt
+  created     DateTime @default(dbgenerated("(0000-00-00 00:00:00)")) @mysql.Timestamp(0)
+  updated     DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model timeline_logs {
+  id         Int      @id @default(autoincrement())
+  user_id    BigInt   @default(0)
+  pdf_id     Int      @default(0)
+  ip_address String?  @default(dbgenerated("(0.0.0.0)")) @mysql.VarChar(50)
+  action     String   @mysql.Text
+  raw_data   String?  @mysql.Text
+  created    DateTime @default(now()) @mysql.Timestamp(0)
+  updated_at DateTime @default(now()) @mysql.DateTime(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model timeline_reader {
+  id                Int      @id @default(autoincrement())
+  user_id           BigInt   @default(0)
+  pdf_id            Int      @default(0)
+  event_id          Int?     @default(0)
+  distribute_id     Int      @default(0)
+  action            String?  @mysql.Text
+  staticpdf_id      Int      @default(0)
+  userpdf_id        Int      @default(0)
+  article_id        Int      @default(0)
+  article_heading   String?  @mysql.Text
+  mongo_tracking_id String?  @default(dbgenerated("()")) @mysql.VarChar(255)
+  Created           DateTime @default(now()) @mysql.DateTime(0)
+  send_by           BigInt   @default(0)
+  app_used          String   @default(dbgenerated("(0)")) @mysql.VarChar(200)
+  device_used       String   @default(dbgenerated("(0)")) @mysql.VarChar(200)
+  build_no          String   @default(dbgenerated("(0)")) @mysql.VarChar(100)
+  logger_id         BigInt   @default(0)
+  timezone          String   @default(dbgenerated("()")) @mysql.VarChar(100)
+  event_register_id Int      @default(0)
+  webinar_login_id  Int      @default(0)
+  spend_time        Int      @default(0)
+  template_id       Int      @default(0)
+  poll_question_id  Int      @default(0)
+  poll_answer_id    String   @default(dbgenerated("(0)")) @mysql.VarChar(255)
+  poll_query        String?  @mysql.Text
+  user_role         String?  @default(dbgenerated("()")) @mysql.VarChar(255)
+  previous_role     String?  @default(dbgenerated("()")) @mysql.VarChar(255)
+  auto_mail         Int      @default(0) @mysql.TinyInt
+
+  @@index([Created], map: "created_index")
+  @@index([distribute_id], map: "distribute_id_index")
+  @@index([pdf_id], map: "pdf_id_index")
+  @@index([send_by], map: "send_by_index")
+  @@index([user_id], map: "user_id_index")
+}
+
+model timeline_reader_new {
+  id                Int      @id @default(autoincrement())
+  user_id           BigInt   @default(0)
+  pdf_id            Int      @default(0)
+  distribute_id     Int      @default(0)
+  action            String   @mysql.VarChar(512)
+  staticpdf_id      Int      @default(0)
+  userpdf_id        Int      @default(0)
+  Created           DateTime @default(now()) @mysql.DateTime(0)
+  send_by           BigInt   @default(0)
+  app_used          String   @default(dbgenerated("(0)")) @mysql.VarChar(200)
+  device_used       String   @default(dbgenerated("(0)")) @mysql.VarChar(200)
+  build_no          String   @default(dbgenerated("(0)")) @mysql.VarChar(100)
+  logger_id         Int
+  event_id          Int
+  timezone          String?  @mysql.VarChar(100)
+  event_register_id Int
+  webinar_login_id  Int
+  spend_time        Int
+}
+
+model timeline_reader_sample {
+  id                Int      @id @default(autoincrement())
+  user_id           BigInt   @default(0)
+  pdf_id            Int      @default(0)
+  distribute_id     Int      @default(0)
+  action            String   @mysql.VarChar(512)
+  staticpdf_id      Int      @default(0)
+  userpdf_id        Int      @default(0)
+  Created           DateTime @default(now()) @mysql.DateTime(0)
+  send_by           BigInt   @default(0)
+  app_used          String   @default(dbgenerated("(0)")) @mysql.VarChar(200)
+  device_used       String   @default(dbgenerated("(0)")) @mysql.VarChar(200)
+  build_no          String   @default(dbgenerated("(0)")) @mysql.VarChar(100)
+  logger_id         Int
+  event_id          Int
+  timezone          String   @mysql.VarChar(100)
+  event_register_id Int
+  webinar_login_id  Int
+  spend_time        Int
+  template_id       Int
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model timeline_reader_up {
+  id                Int      @id @default(autoincrement())
+  user_id           BigInt   @default(0)
+  pdf_id            Int      @default(0)
+  event_id          Int?     @default(0)
+  distribute_id     Int      @default(0)
+  action            String?  @mysql.Text
+  staticpdf_id      Int      @default(0)
+  userpdf_id        Int      @default(0)
+  article_id        Int      @default(0)
+  article_heading   String?  @mysql.Text
+  mongo_tracking_id String?  @default(dbgenerated("()")) @mysql.VarChar(255)
+  Created           DateTime @default(now()) @mysql.DateTime(0)
+  send_by           BigInt   @default(0)
+  app_used          String   @default(dbgenerated("(0)")) @mysql.VarChar(200)
+  device_used       String   @default(dbgenerated("(0)")) @mysql.VarChar(200)
+  build_no          String   @default(dbgenerated("(0)")) @mysql.VarChar(100)
+  logger_id         BigInt   @default(0)
+  timezone          String   @default(dbgenerated("()")) @mysql.VarChar(100)
+  event_register_id Int      @default(0)
+  webinar_login_id  Int      @default(0)
+  spend_time        Int      @default(0)
+  template_id       Int      @default(0)
+  poll_question_id  Int      @default(0)
+  poll_answer_id    String   @default(dbgenerated("(0)")) @mysql.VarChar(255)
+  poll_query        String   @mysql.Text
+  user_role         String?  @default(dbgenerated("()")) @mysql.VarChar(255)
+  previous_role     String?  @default(dbgenerated("()")) @mysql.VarChar(255)
+  auto_mail         Int      @default(0) @mysql.TinyInt
+
+  @@index([Created], map: "created_index")
+  @@index([distribute_id], map: "distribute_id_index")
+  @@index([pdf_id], map: "pdf_id_index")
+  @@index([send_by], map: "send_by_index")
+  @@index([user_id], map: "user_id_index")
+}
+
+model track_all {
+  ID            Int    @id @default(autoincrement())
+  UUID          String @mysql.VarChar(255)
+  DATE          String @mysql.VarChar(255)
+  Url           String @mysql.VarChar(255)
+  Ip            String @mysql.VarChar(255)
+  pixel_scroll  String @mysql.VarChar(255)
+  text_read     String @mysql.Text
+  Total_time    String @mysql.VarChar(255)
+  Inactive_time String @mysql.VarChar(255)
+  Reading_time  String @mysql.VarChar(255)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model track_emails {
+  id                Int      @id @unique(map: "id") @default(autoincrement())
+  send_by           BigInt   @default(0)
+  user_id           BigInt
+  pdf_id            Int      @default(0)
+  distribute_id     Int      @default(0)
+  survey_id         Int      @default(0)
+  survey_sublink_id Int      @default(0)
+  created           DateTime @mysql.DateTime(0)
+  updated           DateTime @mysql.DateTime(0)
+  status            Int      @default(0)
+  type              String   @mysql.VarChar(512)
+  ip_address        String   @default(dbgenerated("(0)")) @mysql.VarChar(100)
+  randomstr         String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  user_agent        String   @default(dbgenerated("()")) @mysql.VarChar(400)
+  track_records     String?  @mysql.Text
+  reminder          Int?     @default(6) @mysql.TinyInt
+  certificate_email Int      @default(0) @mysql.TinyInt
+  bounce            Int      @default(0) @mysql.TinyInt
+
+  @@index([distribute_id], map: "track_emails_distribute_id")
+  @@index([send_by], map: "track_emails_send_by")
+  @@index([user_id], map: "track_emails_user_id")
+}
+
+model track_user {
+  ID                 Int      @id @default(autoincrement())
+  UUID               String   @unique(map: "UUID") @mysql.VarChar(255)
+  DATE               DateTime @mysql.Date
+  Url                String   @mysql.VarChar(255)
+  sublink_code       String   @mysql.VarChar(100)
+  pdf_id             Int
+  static_id          Int
+  Ip                 String   @mysql.VarChar(255)
+  Country            String   @mysql.VarChar(255)
+  RTR                Int
+  opening            Int
+  text_one           String   @mysql.MediumText
+  Reading_time_one   String   @mysql.VarChar(255)
+  text_read_two      String   @mysql.MediumText
+  Reading_time_two   String   @mysql.VarChar(255)
+  text_read_three    String   @mysql.MediumText
+  Reading_time_three String   @mysql.VarChar(255)
+  text_read_four     String   @mysql.MediumText
+  Reading_time_four  String   @mysql.VarChar(255)
+  text_read_five     String   @mysql.MediumText
+  Reading_time_five  String   @mysql.VarChar(255)
+  text_read_six      String   @mysql.MediumText
+  Reading_time_six   String   @mysql.VarChar(255)
+  text_read_seven    String   @mysql.MediumText
+  Reading_time_seven String   @mysql.VarChar(255)
+  text_read_eight    String   @mysql.MediumText
+  Reading_time_eight String   @mysql.VarChar(255)
+  text_read_nine     String   @mysql.MediumText
+  Reading_time_nine  String   @mysql.VarChar(255)
+  text_read_ten      String   @mysql.MediumText
+  Reading_time_ten   String   @mysql.VarChar(255)
+}
+
+model track_website_url_companies {
+  id         Int       @id @default(autoincrement())
+  company_id BigInt?
+  event_id   Int?
+  user_id    BigInt?
+  user_email String?   @mysql.VarChar(150)
+  status     Int?      @default(1) @mysql.TinyInt
+  created    DateTime? @mysql.DateTime(0)
+  modified   DateTime? @mysql.DateTime(0)
+}
+
+model tracking_links {
+  id                     BigInt   @id @default(autoincrement())
+  template_id            Int?     @default(0)
+  email_autoresponder_id Int      @default(0)
+  link_id                String?  @mysql.VarChar(256)
+  slug_value             String?  @mysql.VarChar(256)
+  created_at             DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model training_incompletion {
+  id                   BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  user_id              BigInt
+  pdf_id               Int
+  reminder             Int?      @default(0)
+  certificate_reminder Int       @default(0)
+  created_at           DateTime? @mysql.Timestamp(0)
+  updated_at           DateTime? @mysql.Timestamp(0)
+}
+
+model trial_site {
+  id           Int    @id @default(autoincrement())
+  user_id      BigInt @default(0)
+  site_name    String @mysql.VarChar(512)
+  site_number  String @mysql.VarChar(512)
+  site_address String @mysql.Text
+  site_city    String @mysql.VarChar(512)
+  site_postal  String @mysql.VarChar(512)
+  site_country String @mysql.VarChar(512)
+  is_deleted   Int    @default(0) @mysql.TinyInt
+}
+
+model unsubscribe_users {
+  id      Int      @id @default(autoincrement())
+  email   String   @mysql.VarChar(100)
+  created DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model upload_parts {
+  id              Int             @id @default(autoincrement())
+  upload_id       String          @mysql.VarChar(255)
+  part_number     Int
+  etag            String          @mysql.VarChar(255)
+  created_at      DateTime        @default(now()) @mysql.Timestamp(0)
+  original_size   Int?
+  compressed_size Int?
+  upload_sessions upload_sessions @relation(fields: [upload_id], references: [upload_id], onDelete: Cascade, onUpdate: Restrict, map: "upload_parts_ibfk_1")
+
+  @@unique([upload_id, part_number], map: "upload_id")
+}
+
+model upload_sessions {
+  id           Int            @id @default(autoincrement())
+  upload_id    String         @unique(map: "upload_id") @mysql.VarChar(255)
+  s3_key       String         @mysql.VarChar(512)
+  type         String         @mysql.VarChar(50)
+  created_at   DateTime       @default(now()) @mysql.Timestamp(0)
+  upload_parts upload_parts[]
+}
+
+model user_agents {
+  id              BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  user_agent      String    @mysql.Text
+  device          String?   @mysql.VarChar(255)
+  device_type     String?   @mysql.VarChar(200)
+  os              String?   @mysql.VarChar(255)
+  os_version      String    @default(dbgenerated("()")) @mysql.VarChar(255)
+  browser         String?   @mysql.VarChar(255)
+  browser_version String    @default(dbgenerated("()")) @mysql.VarChar(255)
+  last_access     String?   @mysql.VarChar(255)
+  all_factor      String?   @mysql.VarChar(255)
+  count           BigInt
+  created_at      DateTime? @mysql.Timestamp(0)
+  updated_at      DateTime? @mysql.Timestamp(0)
+}
+
+model user_analytics {
+  id                  Int      @id @default(autoincrement())
+  user_id             String   @mysql.VarChar(250)
+  created_by          String   @mysql.VarChar(250)
+  updated             DateTime @default(now()) @mysql.Timestamp(0)
+  user_detail         String?  @mysql.Text
+  created             DateTime @default(now()) @mysql.Timestamp(0)
+  engagement_overview String?  @mysql.Text
+  email_engagement    String?  @mysql.Text
+  topics              String?  @mysql.Text
+  live_events         String?  @mysql.Text
+  survey              String?  @mysql.Text
+  portal              String?  @mysql.Text
+  docintel            String?  @mysql.Text
+}
+
+model user_answers {
+  id         BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  created_at DateTime? @mysql.Timestamp(0)
+  updated_at DateTime? @mysql.Timestamp(0)
+}
+
+model user_internal_details {
+  id            Int      @id @default(autoincrement())
+  user_id       BigInt
+  created_by    BigInt
+  sales_contact String   @mysql.VarChar(200)
+  first_contact String?  @mysql.VarChar(200)
+  created_at    DateTime @default(now()) @mysql.Timestamp(0)
+  notes         String   @mysql.MediumText
+}
+
+model user_library {
+  id           Int      @id @default(autoincrement())
+  user_id      BigInt
+  status       Int      @default(0) @mysql.TinyInt
+  library_name String   @mysql.VarChar(255)
+  ios_image    String   @mysql.VarChar(255)
+  ipad_image   String   @mysql.VarChar(255)
+  logo         String   @mysql.VarChar(255)
+  bg_color     String   @mysql.VarChar(255)
+  created_at   DateTime @default(now()) @mysql.Timestamp(0)
+  updated_at   DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model user_mail_jobs {
+  id               BigInt   @id @default(autoincrement())
+  user_id          BigInt
+  created_by       BigInt   @default(0)
+  pdf_id           BigInt
+  campaign_id      BigInt
+  distribute_id    Int      @default(0)
+  campaign_jobs_id BigInt
+  status           Int      @mysql.TinyInt
+  email_opened     Int      @default(0) @mysql.TinyInt
+  content_opened   Int      @default(0) @mysql.TinyInt
+  created_at       DateTime @default(now()) @mysql.Timestamp(0)
+  updated_at       DateTime @default(dbgenerated("(0000-00-00 00:00:00)")) @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model user_pdf_extra {
+  id               Int      @id @default(autoincrement())
+  UserTitle        String   @mysql.VarChar(512)
+  UserPosition     String   @mysql.VarChar(512)
+  UserOrganisation String   @mysql.VarChar(512)
+  UserPcode        String   @mysql.VarChar(512)
+  UserCompany      String   @mysql.VarChar(512)
+  UserPhone        String   @default(dbgenerated("()")) @mysql.VarChar(512)
+  User_PdfId       Int      @default(0)
+  date             DateTime @default(now()) @mysql.Timestamp(0)
+  job_title        String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  dop              String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  consent          Boolean  @default(true)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model user_pdfs {
+  id           Int      @id @default(autoincrement())
+  pdf_id       Int
+  user_id      BigInt
+  pharma_id    Int
+  rep_id       Int
+  unique_code  String   @mysql.VarChar(512)
+  static_id    Int      @default(0)
+  created      DateTime @default(now()) @mysql.Timestamp(0)
+  location     String?  @mysql.Text
+  ip_address   String   @mysql.VarChar(100)
+  user_type    String   @default(dbgenerated("(reader)")) @mysql.VarChar(100)
+  status       Int      @default(1) @mysql.TinyInt
+  mail_status  String   @default(dbgenerated("(success)")) @mysql.VarChar(250)
+  updated      DateTime @default(now()) @mysql.Timestamp(0)
+  name_use     String   @default(dbgenerated("(0)")) @mysql.VarChar(200)
+  country      String   @mysql.VarChar(512)
+  Cookie_used  String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  other_option String   @mysql.Text
+  medium       String   @default(dbgenerated("(0)")) @mysql.VarChar(100)
+  Event        String   @default(dbgenerated("(0)")) @mysql.VarChar(100)
+  lex_consent  Boolean  @default(false)
+
+  @@index([pdf_id], map: "pdf_id_index")
+  @@index([user_id], map: "user_id_index")
+  @@index([user_type], map: "user_type_index")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model user_pdfs1 {
+  id           Int      @id @default(autoincrement())
+  pdf_id       Int
+  user_id      BigInt
+  pharma_id    Int
+  rep_id       Int
+  unique_code  String   @mysql.VarChar(512)
+  static_id    Int      @default(0)
+  created      DateTime @default(now()) @mysql.Timestamp(0)
+  location     String?  @mysql.Text
+  ip_address   String   @mysql.VarChar(100)
+  user_type    String   @default(dbgenerated("(reader)")) @mysql.VarChar(100)
+  status       Int      @default(1) @mysql.TinyInt
+  mail_status  String   @default(dbgenerated("(success)")) @mysql.VarChar(250)
+  updated      DateTime @default(now()) @mysql.Timestamp(0)
+  name_use     String   @default(dbgenerated("(0)")) @mysql.VarChar(200)
+  country      String   @mysql.VarChar(512)
+  Cookie_used  String   @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  other_option String   @mysql.Text
+  medium       String   @default(dbgenerated("(0)")) @mysql.VarChar(100)
+  Event        String   @default(dbgenerated("(0)")) @mysql.VarChar(100)
+}
+
+model user_results {
+  ID        Int     @id @default(autoincrement())
+  user_id   Int?
+  Pdf_id    String? @mysql.VarChar(255)
+  channel   String  @mysql.VarChar(255)
+  Format    String  @mysql.VarChar(255)
+  timespent Int?
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model user_roles {
+  id         Int      @id @default(autoincrement())
+  created_by BigInt   @default(0)
+  name       String?  @mysql.VarChar(255)
+  email      String?  @mysql.VarChar(255)
+  role       Int      @default(0) @mysql.TinyInt
+  status     Int      @default(1) @mysql.TinyInt
+  created_at DateTime @default(now()) @mysql.DateTime(0)
+  updated_at DateTime @default(now()) @mysql.DateTime(0)
+}
+
+model user_rtr_counts {
+  id          Int      @id @default(autoincrement())
+  user_id     BigInt
+  uploaded_by BigInt
+  rtr_count   Int
+  updated     DateTime @default(now()) @mysql.Timestamp(0)
+
+  @@index([id], map: "idx_user_rtr_counts_id")
+  @@index([uploaded_by], map: "idx_user_rtr_counts_uploaded_by")
+  @@index([user_id], map: "idx_user_rtr_counts_user_id")
+}
+
+model user_rtr_relation {
+  id            Int      @id @default(autoincrement())
+  user_id       Int
+  pub_pharm_id  Int
+  rtr           Int
+  modified      DateTime @mysql.DateTime(0)
+  real_modified DateTime @mysql.DateTime(0)
+  created       DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model user_staff_check {
+  id            Int      @id @default(autoincrement())
+  user_id       BigInt
+  staff_user_id BigInt
+  staff_status  Int      @default(0) @mysql.TinyInt
+  check_status  Int      @default(0) @mysql.TinyInt
+  datetime      DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model user_stat_inners {
+  id           Int      @id @default(autoincrement())
+  user_stat_id Int
+  pdf_id       Int
+  emailto      String   @mysql.VarChar(250)
+  created      DateTime @default(now()) @mysql.Timestamp(0)
+  status       Int      @default(0) @mysql.TinyInt
+}
+
+model user_stats {
+  id           Int      @id @default(autoincrement())
+  user_id      Int
+  pdf_id       Int
+  chapter_pack Int
+  created      DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model user_time_tracks {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  title      String   @mysql.VarChar(250)
+  link_url   String   @mysql.VarChar(250)
+  time_track Float    @mysql.Float
+  type       String   @mysql.VarChar(100)
+  created    DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model users {
+  id                       BigInt    @id @default(autoincrement())
+  created_by               String    @mysql.VarChar(250)
+  username                 String    @mysql.VarChar(50)
+  folder_name              String    @mysql.VarChar(50)
+  password                 String    @mysql.MediumText
+  decrypted                String    @mysql.VarChar(100)
+  token                    String    @mysql.VarChar(512)
+  group_id                 Int
+  pharma_country           String    @mysql.LongText
+  pharma_registered        Int       @default(0) @mysql.TinyInt
+  sso_authenticated_emails String?   @mysql.LongText
+  social_id                String    @mysql.VarChar(150)
+  login_type               String    @default(dbgenerated("(direct)")) @mysql.VarChar(100)
+  campaign_id              Int       @default(0)
+  status                   Int       @default(0)
+  email                    String    @mysql.VarChar(150)
+  name                     String?   @mysql.VarChar(255)
+  phone                    String    @mysql.VarChar(100)
+  mail_signature           String    @mysql.MediumText
+  country                  String?   @mysql.VarChar(50)
+  login_counter            Int       @default(0)
+  last_login               DateTime  @default(now()) @mysql.Timestamp(0)
+  registrering             Int
+  login_status             Int       @default(0) @mysql.TinyInt
+  device_id                String    @mysql.VarChar(500)
+  speciality               String?   @mysql.VarChar(100)
+  company                  String    @mysql.VarChar(200)
+  cpd_choice               Int       @default(1) @mysql.TinyInt
+  subscriber               Int       @default(1) @mysql.TinyInt
+  rtr                      Int       @default(0)
+  fake_status              Int       @default(0) @mysql.TinyInt
+  rep_codee                String    @default(dbgenerated("(0)")) @mysql.VarChar(100)
+  rep_img                  String    @mysql.MediumText
+  opened_list              String    @mysql.VarChar(100)
+  opened_content           String    @default(dbgenerated("(0)")) @mysql.VarChar(100)
+  docintel_status          Boolean   @default(false)
+  library_status           Int       @default(0) @mysql.TinyInt
+  octa_country             String    @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  octa_hcp_status          Int       @default(0) @mysql.TinyInt
+  tags                     String    @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  province                 String    @mysql.VarChar(256)
+  discipline               String    @default(dbgenerated("(0)")) @mysql.VarChar(256)
+  webinar_flag             Int       @default(0) @mysql.TinyInt
+  password_change_counter  Int       @default(0)
+  compnay_logo             String?   @mysql.VarChar(150)
+  unsubscribe_logo         String    @mysql.VarChar(255)
+  webinar_folder           String    @mysql.VarChar(100)
+  ibu                      String    @default(dbgenerated("(0)")) @mysql.VarChar(100)
+  bio                      String?   @mysql.Text
+  image                    String?   @mysql.VarChar(255)
+  linkedin_profile_link    String?   @mysql.VarChar(255)
+  register_medium          String    @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  firebase_id              String    @default(dbgenerated("()")) @mysql.VarChar(255)
+  last_one_source_login    DateTime? @mysql.DateTime(0)
+  account_type             Boolean   @default(false)
+
+  @@index([email], map: "idx_users_email")
+}
+
+model users_link_cronjobs {
+  id          Int    @id @default(autoincrement())
+  user_pdf_id Int
+  name        String @mysql.VarChar(250)
+  emailid     String @mysql.VarChar(250)
+  title       String @mysql.VarChar(250)
+  link        String @mysql.VarChar(250)
+  pdf_id      Int
+  goCode      String @default(dbgenerated("(0)")) @mysql.VarChar(512)
+  new_user    Int    @default(0) @mysql.TinyInt
+}
+
+model users_login {
+  id          Int      @id @unique(map: "id") @default(autoincrement())
+  user_id     BigInt
+  login_time  DateTime @mysql.DateTime(0)
+  logout_time DateTime @mysql.DateTime(0)
+  website     String   @mysql.Text
+  Country     String   @mysql.VarChar(250)
+  City        String   @mysql.VarChar(250)
+  Ip          String   @mysql.VarChar(250)
+  ie          String   @mysql.VarChar(512)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model users_login_webinar {
+  id             Int       @id @default(autoincrement())
+  user_id        BigInt
+  company_id     String    @mysql.VarChar(512)
+  event_id       Int
+  login_time     DateTime  @default(now()) @mysql.DateTime(0)
+  active_time    DateTime? @mysql.DateTime(0)
+  time_zone      String?   @mysql.VarChar(20)
+  logout_time    DateTime  @mysql.DateTime(0)
+  status         Int       @mysql.TinyInt
+  created        DateTime  @mysql.DateTime(0)
+  modified       DateTime  @mysql.DateTime(0)
+  internet_speed String?   @mysql.VarChar(100)
+  row_data       String?   @mysql.Text
+
+  @@index([company_id], map: "company_id")
+  @@index([event_id], map: "event_id")
+  @@index([id], map: "id")
+  @@index([user_id], map: "user_id")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model users_login_webinar1 {
+  id             Int       @id @default(autoincrement())
+  user_id        BigInt
+  company_id     String    @mysql.VarChar(512)
+  event_id       Int
+  login_time     DateTime  @default(now()) @mysql.DateTime(0)
+  active_time    DateTime? @mysql.DateTime(0)
+  time_zone      String?   @mysql.VarChar(20)
+  logout_time    DateTime  @mysql.DateTime(0)
+  status         Int       @mysql.TinyInt
+  created        DateTime  @mysql.DateTime(0)
+  modified       DateTime  @mysql.DateTime(0)
+  internet_speed String?   @mysql.VarChar(100)
+  row_data       String?   @mysql.Text
+
+  @@index([company_id], map: "company_id")
+  @@index([event_id], map: "event_id")
+  @@index([id], map: "id")
+  @@index([user_id], map: "user_id")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model video_track {
+  id             Int      @id @default(autoincrement())
+  user_pdf_id    Int
+  static_pdf_id  Int
+  user_id        BigInt
+  pdf_file_id    Int      @default(0)
+  pdf_id         BigInt
+  popup_video_id Int
+  unique_id      String   @mysql.VarChar(200)
+  ip_address     String   @mysql.VarChar(100)
+  start_time     DateTime @mysql.Time(0)
+  end_time       DateTime @mysql.Time(0)
+  interval_sec   Float
+  seek_time      Float
+  max_time       Float
+  created        DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model webex_info {
+  id            Int      @id @default(autoincrement())
+  token         String   @mysql.VarChar(1024)
+  refresh_token String   @mysql.VarChar(1024)
+  updated       DateTime @default(now()) @mysql.DateTime(0)
+}
+
+model webinar_event_stats {
+  id         Int      @id @default(autoincrement())
+  event_id   Int
+  company_id BigInt
+  stats_data String   @mysql.LongText
+  type       String   @mysql.VarChar(255)
+  created    DateTime @default(now()) @mysql.Timestamp(0)
+  updated    DateTime @default(now()) @mysql.Timestamp(0)
+}
+
+model webinar_invitation_groups {
+  id            Int      @id @default(autoincrement())
+  company_id    Int
+  event_id      Int
+  no_of_record  Int
+  refrence_name String   @mysql.VarChar(100)
+  refrence_path String   @mysql.VarChar(100)
+  created       DateTime @default(now()) @mysql.DateTime(0)
+  modified      DateTime @default(now()) @mysql.DateTime(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model webinar_logins {
+  id         Int    @id @default(autoincrement())
+  user_login String @unique(map: "user_login") @mysql.VarChar(255)
+  status     Int    @default(0) @mysql.TinyInt
+}
+
+model webinar_mails {
+  id          Int      @id @default(autoincrement())
+  user_id     BigInt
+  data        String   @mysql.Text
+  template_no Int      @mysql.TinyInt
+  created     DateTime @default(now()) @mysql.Timestamp(0)
+  eventid     Int?
+  company_id  Int?
+}
+
+model webinar_mails_demo {
+  id          Int      @id @default(autoincrement())
+  user_id     Int
+  data        String   @mysql.Text
+  template_no Int      @mysql.TinyInt
+  created     DateTime @default(now()) @mysql.Timestamp(0)
+  eventid     Int?
+  company_id  Int?
+}
+
+model webinar_mails_event {
+  id               Int      @id @default(autoincrement())
+  webinar_mails_id Int
+  event_id         Int
+  created_at       DateTime @default(now()) @mysql.DateTime(0)
+  company_id       Int
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model webinar_mails_event_demo {
+  id               Int
+  webinar_mails_id Int
+  event_id         Int
+  created_at       DateTime @default(now()) @mysql.DateTime(0)
+  company_id       Int
+
+  @@ignore
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model webinar_question {
+  id             Int      @id @default(autoincrement())
+  user_id        BigInt
+  guest_id       String   @default(dbgenerated("()")) @mysql.VarChar(255)
+  event_id       Int      @default(0)
+  name           String?  @mysql.VarChar(255)
+  country        String   @mysql.VarChar(255)
+  question       String   @mysql.Text
+  reply_id       BigInt   @default(0)
+  reply          String?  @mysql.Text
+  reply_to_user  String?  @mysql.VarChar(255)
+  status         Int      @default(1) @mysql.TinyInt
+  send_to_user   Int      @default(0)
+  speaker_status Int      @default(1) @mysql.TinyInt
+  send_by        Int      @default(2)
+  is_calling     Int?     @default(0) @mysql.TinyInt
+  calling_status String?  @default(dbgenerated("()")) @mysql.VarChar(255)
+  portal_name    String?  @mysql.VarChar(512)
+  company_id     BigInt   @default(0)
+  created        DateTime @default(now()) @mysql.Timestamp(0)
+  updated        DateTime @default(now()) @mysql.Timestamp(0)
+  timezone       String?  @mysql.VarChar(100)
+  ip_address     String?  @default(dbgenerated("(0:0:0:0)")) @mysql.VarChar(255)
+
+  @@index([company_id], map: "company_id")
+  @@index([event_id], map: "event_id")
+  @@index([status], map: "status")
+}
+
+model webinar_question_replies {
+  id                  Int      @id @default(autoincrement())
+  webinar_question_id Int
+  company_id          BigInt
+  reply               String   @mysql.VarChar(255)
+  timezone            String   @mysql.VarChar(100)
+  created             DateTime @mysql.DateTime(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model webinar_settings {
+  id                       Int       @id @default(autoincrement())
+  company_id               BigInt
+  event_id                 Int
+  watch_webinar            Int       @default(1) @mysql.TinyInt
+  can_call_request         Int       @default(0)
+  website_exists           Int       @default(0) @mysql.TinyInt
+  company_website_url      String?   @mysql.VarChar(250)
+  is_poll_exist            Int       @default(0) @mysql.TinyInt
+  isAutoRefresh            Int       @default(0) @mysql.TinyInt
+  company_webinar_dir_name String?   @mysql.VarChar(80)
+  status                   Int       @default(1) @mysql.TinyInt
+  created                  DateTime? @mysql.DateTime(0)
+  modified                 DateTime? @mysql.DateTime(0)
+}
+
+model webinar_users {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  company_id Int      @default(0)
+  created    DateTime @default(now()) @mysql.Timestamp(0)
+  consent    String   @mysql.VarChar(512)
+}
+
+enum one_source_questions_question_type {
+  radio
+  checkbox
+  input
+}
+
+enum login_logs_status {
+  success
+  failed
+}
+
+enum company_smtp_details_encryption_type {
+  ssl
+  tls
+}
+
+enum survey_info_survey_consent {
+  Mandatory_consent             @map("Mandatory consent")
+  Optional_consent              @map("Optional consent")
+  No_consent_needed__anonymous_ @map("No consent needed (anonymous)")
+}
