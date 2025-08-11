@@ -1,43 +1,35 @@
+// highlights/controller.js
+import { asyncHandler, validateFields, sendResponse } from '../utils/shared.js';
+import * as highlightsService from './service.js';
 
-import prisma from '../prisma/client.js';
-import { getAllHighlights, getPosts } from './service.js';
+export const index = asyncHandler(async (req, res) => {
+    const posts = await highlightsService.getLatestPosts();
+    sendResponse(res, 200, 'Listing of all posts', posts);
+});
 
-export async function getAllPosts(req, res) {
-  try {
-    const posts = await getPosts();
+export const getHighlights = asyncHandler(async (req, res) => {
+  const { id } = req.params;
 
-    return res.status(200).json({
-      status: 200,
-      message: 'Listing Of All Post',
-      data: posts,
-    });
-  } catch (error) {
-    return res.status(500).json({
-      status: 500,
-      message: 'Failed to fetch posts',
-      error: error.message,
-    });
+  if (id) {
+    const post = await highlightsService.getPostById(id);
+    if (!post) return sendResponse(res, 404, 'Post not found');
+    return sendResponse(res, 200, 'Post retrieved', post);
   }
-}
-export const getHighlights = async (req, res) => {
-  try {
-    const result = await getAllHighlights(req);
-    if (!result) {
-      return res.status(404).json({
-        success: false,
-        message: "Highlight not found.",
-      });
-    }
 
-    return res.status(200).json({
-      success: true,
-      data: result.data,
-    });
-  } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "An unexpected error occurred: " + error.message,
-    });
-  }
-};
+  const { posts, pagination } = await highlightsService.getAllHighlights(req);
+  return sendResponse(res, 200, 'Highlights retrieved', { posts, pagination });
+});
 
+export const createUpdateHighlights = asyncHandler(async (req, res) => {
+    const required = { image: req.body.image, heading: req.body.heading, sub_heading: req.body.sub_heading };
+    if (!validateFields(required, res)) return;
+
+    const post = await highlightsService.createOrUpdateHighlight(req.body, req.params.id, req.user?.id);
+    sendResponse(res, req.params.id ? 200 : 201, req.params.id ? 'Post updated successfully' : 'Post created successfully', post);
+});
+
+export const destroyHighlight = asyncHandler(async (req, res) => {
+    const deleted = await highlightsService.deleteHighlight(req.params.id);
+    if (!deleted) return sendResponse(res, 404, 'Post not found');
+    sendResponse(res, 200, 'Post deleted successfully');
+});

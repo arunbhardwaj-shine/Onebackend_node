@@ -1,55 +1,34 @@
+// highlights/service.js
 import prisma from '../prisma/client.js';
-import { getImageUrl } from '../utils/helper.js';
+import { getBaseSearchQuery, getTopViewedItem } from '../utils/helper.js';
 
-export async function getPosts() {
-  const posts = await prisma.highlight.findMany({
-    where: { live_status: 1 },
-    orderBy: { position: 'asc' },
-    take: 3,
-    select: {
-      id: true,
-      heading: true,
-      sub_heading: true,
-      content: true,
-      image_url: true,
-      created_at: true,
-    },
-  });
-
-  
-  return posts.map(post => ({
-    id: post.id,
-    heading: post.heading,
-    subheading: post.sub_heading,
-    description: post.content,
-    image: getImageUrl(post.image_url, 'images'),
-    created_at: post.created_at,
-  }));
+export async function getLatestPosts() {
+    return prisma.highlight.findMany({
+        select: {
+            id: true,
+            heading: true,
+            sub_heading: true,
+            content: true,
+            image_url: true,
+            created_at: true
+        },
+        where: { live_status: 1 },
+        orderBy: { position: 'asc' },
+        take: 3
+    });
 }
 
+export async function getPostById(id) {
+    return prisma.highlight.findUnique({ where: { id: Number(id) } });
+}
 
-
-export const getAllHighlights = async (req) => {
-  const { id } = req.params;
-
+export const getAllHighlights = async (req, id = null) => {
   if (id) {
-    const post = await prisma.highlight.findUnique({
-      where: { id: Number(id) },
-    });
-
-    if (!post) return null;
-
-    return {
-      single: true,
-      data: {
-        ...post,
-        image: getImageUrl(post.image_url, "images"),
-      },
-    };
+    const post = await prisma.highlight.findUnique({ where: { id: Number(id) } });
+    return post || null;
   }
 
-  const queryBuilder = await prisma.highlight.findMany({
-    where: { user_id:3 },
+  let postsQuery = await prisma.highlight.findMany({
     select: {
       id: true,
       position: true,
@@ -59,32 +38,66 @@ export const getAllHighlights = async (req) => {
       highlight_type: true,
       attach_content: true,
       live_status: true,
-      created_at: true,
-    },
-    orderBy: {
-      created_at: "desc",
-    },
+      created_at: true
+    }
   });
-  console.log(queryBuilder);
+
   
+  const [posts, pagination] = await getBaseSearchQuery(req, postsQuery, ['heading']);
 
-  const { data: posts, pagination } = await getBaseSearchQuery(req, queryBuilder, ["heading", "sub_heading"]);
-
-  // 🎯 View Counts (dummy Tracking simulation, replace as needed)
-  const postData = await getTopViewedItem(posts, "Highlights");
-
-  const finalPosts = posts.map((post) => ({
+  const postData = await getTopViewedItem(posts, 'Highlights'); // Tracking table assumed
+  
+  const updatedPosts = posts.map(post => ({
     ...post,
-    image: getImageUrl(post.image_url, "images"),
     totalUniqueViews: postData.groupedCounts[post.id] || 0,
-    totalViews: postData.allCountsData[post.id] || 0,
+    totalViews: postData.allCountsData[post.id] || 0
   }));
 
-  return {
-    single: false,
-    data: {
-      posts: finalPosts,
-      pagination,
-    },
-  };
+  return { posts: updatedPosts, pagination };
 };
+
+export async function createOrUpdateHighlight(data, id, userId) {
+    if (id) {
+        return prisma.highlight.update({
+            where: { id: Number(id) },
+            data: {
+                heading: data.heading,
+                sub_heading: data.sub_heading,
+                content: data.content || '',
+                highlight_type: data.highlight_type || '',
+                attach_content: data.attach_content ?? 0,
+                image_url: data.image,
+                user_id: userId || 0
+            }
+        });
+    } else {
+        const maxPosition = await prisma.highlight.aggregate({ _max: { position: true } });
+        return prisma.highlight.create({
+            data: {
+                heading: data.heading,
+                sub_heading: data.sub_heading,
+                content: data.content || '',
+                highlight_type: data.highlight_type || '',
+                attach_content: data.attach_content ?? 0,
+                image_url: data.image,
+                user_id: userId || 0,
+                live_status: 0,
+                position: (maxPosition._max.position || 0) + 1
+            }
+        });
+    }
+}
+
+export async function deleteHighlight(id) {
+    const post = await prisma.highlight.findUnique({ where: { id: Number(id) } });
+    if (!post) return false;
+
+    await prisma.$transaction([
+        prisma.highlight.delete({ where: { id: post.id } }),
+        prisma.highlight.updateMany({
+            where: { position: { gt: post.position } },
+            data: { position: { decrement: 1 } }
+        })
+    ]);
+    return true;
+}
