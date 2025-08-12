@@ -27,3 +27,7 @@ export const getAllEvents = async (req, id = null) => {
 
   return { events: updatedEvents, pagination };
 };
+
+export const deleteEvent = async (id) => {
+  return prisma.one_source_events.delete({ where: { id: Number(id) } });
+};
