@@ -1,4 +1,5 @@
 import prisma from '../prisma/client.js';
+import Tracking from '../models/mongodb/Tracking.js';
 
 export function getImageUrl(path, folderName) {
   if (!path) return null;
@@ -43,18 +44,116 @@ export const getBaseSearchQuery = async (req, query, searchColumns = []) => {
   }];
 };
 
-// Mock top viewed data
+function processClicks(entries, materialData, uniqueUsers, clickPrefix, totalKey, uniqueKey) {
+  entries.forEach(entry => {
+    const clickedKeys = Object.keys(entry).filter(
+      key => key.startsWith(clickPrefix) || key === clickPrefix
+    );
+
+    clickedKeys.forEach(() => {
+      const userId = entry.user_id;
+      const articleId = entry.article_id;
+
+      // Init counts
+      if (!materialData[articleId]) {
+        materialData[articleId] = { [totalKey]: 0, [uniqueKey]: 0 };
+      }
+      materialData[articleId][totalKey]++;
+
+      // Track unique users
+      if (!uniqueUsers[articleId]) {
+        uniqueUsers[articleId] = new Set();
+      }
+      if (!uniqueUsers[articleId].has(userId)) {
+        uniqueUsers[articleId].add(userId);
+        materialData[articleId][uniqueKey]++;
+      }
+    });
+  });
+}
+
 export const getTopViewedItem = async (items, action) => {
+  const itemIds = items.map(post => Number(post.id));
+  const activity = await Tracking.find({
+    action,
+    article_id: { $in: itemIds }
+  }).sort({ created_at: -1 }).lean();
+
+  if (!activity.length) {
+    return {
+      heading: "NA",
+      views: "NA",
+      allCounts: "NA",
+      groupedCounts: {},
+      allCountsData: {},
+      totalUniqueViews: 0,
+      totalViews: 0,
+      totalSharedViews: {},
+      uniqueSharedViews: {}
+    };
+  }
+  const userIds = [...new Set(activity.map(a => a.user_id))];
+  const validUsers = await prisma.users.findMany({
+    where: { id: { in: userIds } },
+    select: { id: true }
+  });
+  const validUserSet = new Set(validUsers.map(u => u.id));
+  const filteredActivity = activity.filter(a => validUserSet.has(a.user_id));
   const groupedCounts = {};
   const allCounts = {};
+  const uniqueUserIds = new Set();
 
-  items.forEach(post => {
-    groupedCounts[post.id] = Math.floor(Math.random() * 50);
-    allCounts[post.id] = Math.floor(Math.random() * 100);
+  filteredActivity.forEach(a => {
+    if (!groupedCounts[a.article_id]) groupedCounts[a.article_id] = new Set();
+    groupedCounts[a.article_id].add(a.user_id);
+
+    allCounts[a.article_id] = (allCounts[a.article_id] || 0) + 1;
+    uniqueUserIds.add(a.user_id);
   });
+  for (let id in groupedCounts) {
+    groupedCounts[id] = groupedCounts[id].size;
+  }
+  const totalShares = {};
+  const uniqueTotalShares = {};
+  processClicks(
+    filteredActivity,
+    totalShares,
+    uniqueTotalShares,
+    "sharedClicked",
+    "sharedViews",
+    "uniqueSharedViews"
+  );
+  const topViewedItemId =
+    Object.keys(groupedCounts).length > 0
+      ? Object.keys(groupedCounts).reduce((a, b) =>
+          groupedCounts[a] > groupedCounts[b] ? a : b
+        )
+      : null;
+
+  const allCountsItemId =
+    Object.keys(allCounts).length > 0
+      ? Object.keys(allCounts).reduce((a, b) =>
+          allCounts[a] > allCounts[b] ? a : b
+        )
+      : null;
+
+  const heading = topViewedItemId
+    ? items.find(p => p.id === Number(topViewedItemId))?.heading ||
+      items.find(p => p.id === Number(topViewedItemId))?.title ||
+      ""
+    : "NA";
 
   return {
+    heading,
+    views: topViewedItemId ? groupedCounts[topViewedItemId] : 0,
+    allCounts: allCountsItemId ? allCounts[allCountsItemId] : 0,
     groupedCounts,
-    allCountsData: allCounts
+    allCountsData: allCounts,
+    totalUniqueViews: uniqueUserIds.size,
+    totalViews: filteredActivity.length,
+    totalSharedViews: totalShares,
+    uniqueSharedViews: Object.fromEntries(
+      Object.entries(uniqueTotalShares).map(([id, set]) => [id, set.size])
+    )
   };
 };
