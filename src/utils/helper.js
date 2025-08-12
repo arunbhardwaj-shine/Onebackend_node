@@ -1,5 +1,5 @@
-import prisma from '../prisma/client.js';
-import Tracking from '../models/mongodb/Tracking.js';
+import prisma from "../prisma/client.js";
+import Tracking from "../models/mongodb/Tracking.js";
 
 export function getImageUrl(path, folderName) {
   if (!path) return null;
@@ -8,20 +8,22 @@ export function getImageUrl(path, folderName) {
     return path;
   }
 
-  return `https://onesourcedoc.s3.eu-west-1.amazonaws.com/${folderName}/${path.replace(/^\/+/, '')}`;
+  return `https://onesourcedoc.s3.eu-west-1.amazonaws.com/${folderName}/${path.replace(
+    /^\/+/,
+    ""
+  )}`;
 }
-
 
 export const getBaseSearchQuery = async (req, query, searchColumns = []) => {
   const page = Math.max(parseInt(req.query.page || 1), 1);
   const perPage = Math.max(parseInt(req.query.per_page || 10), 10);
-  const search = req.query.q || '';
+  const search = req.query.q || "";
 
   const where = search
     ? {
-        OR: searchColumns.map(col => ({
-          [col]: { contains: search, mode: 'insensitive' }
-        }))
+        OR: searchColumns.map((col) => ({
+          [col]: { contains: search, mode: "insensitive" },
+        })),
       }
     : {};
 
@@ -32,22 +34,31 @@ export const getBaseSearchQuery = async (req, query, searchColumns = []) => {
   //   prisma.highlight.findMany({ ...query, where, skip, take, orderBy: { created_at: 'desc' } }),
   //   // prisma.highlight.count({ where })
   // ]);
-  const data =[]
-  const total = 0
+  const data = [];
+  const total = 0;
 
-  
-  return [query, {
-    current_page: page,
-    per_page: perPage,
-    total,
-    last_page: Math.ceil(total / perPage)
-  }];
+  return [
+    query,
+    {
+      current_page: page,
+      per_page: perPage,
+      total,
+      last_page: Math.ceil(total / perPage),
+    },
+  ];
 };
 
-function processClicks(entries, materialData, uniqueUsers, clickPrefix, totalKey, uniqueKey) {
-  entries.forEach(entry => {
+function processClicks(
+  entries,
+  materialData,
+  uniqueUsers,
+  clickPrefix,
+  totalKey,
+  uniqueKey
+) {
+  entries.forEach((entry) => {
     const clickedKeys = Object.keys(entry).filter(
-      key => key.startsWith(clickPrefix) || key === clickPrefix
+      (key) => key.startsWith(clickPrefix) || key === clickPrefix
     );
 
     clickedKeys.forEach(() => {
@@ -73,11 +84,13 @@ function processClicks(entries, materialData, uniqueUsers, clickPrefix, totalKey
 }
 
 export const getTopViewedItem = async (items, action) => {
-  const itemIds = items.map(post => Number(post.id));
+  const itemIds = items.map((post) => Number(post.id));
   const activity = await Tracking.find({
     action,
-    article_id: { $in: itemIds }
-  }).sort({ created_at: -1 }).lean();
+    article_id: { $in: itemIds },
+  })
+    .sort({ created_at: -1 })
+    .lean();
 
   if (!activity.length) {
     return {
@@ -89,21 +102,21 @@ export const getTopViewedItem = async (items, action) => {
       totalUniqueViews: 0,
       totalViews: 0,
       totalSharedViews: {},
-      uniqueSharedViews: {}
+      uniqueSharedViews: {},
     };
   }
-  const userIds = [...new Set(activity.map(a => a.user_id))];
+  const userIds = [...new Set(activity.map((a) => a.user_id))];
   const validUsers = await prisma.users.findMany({
     where: { id: { in: userIds } },
-    select: { id: true }
+    select: { id: true },
   });
-  const validUserSet = new Set(validUsers.map(u => u.id));
-  const filteredActivity = activity.filter(a => validUserSet.has(a.user_id));
+  const validUserSet = new Set(validUsers.map((u) => u.id));
+  const filteredActivity = activity.filter((a) => validUserSet.has(a.user_id));
   const groupedCounts = {};
   const allCounts = {};
   const uniqueUserIds = new Set();
 
-  filteredActivity.forEach(a => {
+  filteredActivity.forEach((a) => {
     if (!groupedCounts[a.article_id]) groupedCounts[a.article_id] = new Set();
     groupedCounts[a.article_id].add(a.user_id);
 
@@ -138,8 +151,8 @@ export const getTopViewedItem = async (items, action) => {
       : null;
 
   const heading = topViewedItemId
-    ? items.find(p => p.id === Number(topViewedItemId))?.heading ||
-      items.find(p => p.id === Number(topViewedItemId))?.title ||
+    ? items.find((p) => p.id === Number(topViewedItemId))?.heading ||
+      items.find((p) => p.id === Number(topViewedItemId))?.title ||
       ""
     : "NA";
 
@@ -154,6 +167,6 @@ export const getTopViewedItem = async (items, action) => {
     totalSharedViews: totalShares,
     uniqueSharedViews: Object.fromEntries(
       Object.entries(uniqueTotalShares).map(([id, set]) => [id, set.size])
-    )
+    ),
   };
 };

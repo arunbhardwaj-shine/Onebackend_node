@@ -45,7 +45,7 @@ export const getAllHighlights = async (req, id = null) => {
   
   const [posts, pagination] = await getBaseSearchQuery(req, postsQuery, ['heading']);
 
-  const postData = await getTopViewedItem(posts, 'Highlights'); // Tracking table assumed
+  const postData = await getTopViewedItem(posts, 'Highlights'); 
   
   const updatedPosts = posts.map(post => ({
     ...post,

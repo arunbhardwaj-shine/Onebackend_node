@@ -11,10 +11,10 @@ const router = Router();
 
 router.get("/posts", index);
 
-router.route("/get-highlights/{:id}").get(getHighlights).post(getHighlights);
+router.route("/get-highlights{/:id}").get(getHighlights).post(getHighlights);
 
 router
-  .route("/create-update-highlight/{:id}")
+  .route("/create-update-highlight{/:id}")
   .post(createUpdateHighlights)
   .put(createUpdateHighlights);
 
