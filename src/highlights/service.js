@@ -22,12 +22,7 @@ export async function getPostById(id) {
     return prisma.highlight.findUnique({ where: { id: Number(id) } });
 }
 
-export const getAllHighlights = async (req, id = null) => {
-  if (id) {
-    const post = await prisma.highlight.findUnique({ where: { id: Number(id) } });
-    return post || null;
-  }
-
+export const getAllHighlights = async (req) => {
   let postsQuery = await prisma.highlight.findMany({
     select: {
       id: true,

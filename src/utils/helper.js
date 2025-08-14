@@ -107,7 +107,9 @@ export const getTopViewedItem = async (items, action) => {
   }
   const userIds = [...new Set(activity.map((a) => a.user_id))];
   const validUsers = await prisma.users.findMany({
-    where: { id: { in: userIds } },
+    where: {
+      id: { in: userIds }
+    },
     select: { id: true },
   });
   const validUserSet = new Set(validUsers.map((u) => u.id));
@@ -169,4 +171,26 @@ export const getTopViewedItem = async (items, action) => {
       Object.entries(uniqueTotalShares).map(([id, set]) => [id, set.size])
     ),
   };
+};
+
+
+
+export const getIgnoreList = async (req) => {
+  const allCisIds = [
+    29836198, 2147494219, 2147494218, 2147494217, 2147498474, 22899,
+  ];
+  const userStatusFilter = [1, 3, 4, 5];
+  let ignoreUserIds = await prisma.profiles.findMany({
+    select: { user_id: true },
+    where: {
+      created_by: {
+        in: allCisIds,
+      },
+      webinar_event_id: 0,
+      user_status: { in: userStatusFilter },
+    },
+  });
+
+  ignoreUserIds = ignoreUserIds.map((u) => u.user_id);
+  return ignoreUserIds;
 };
