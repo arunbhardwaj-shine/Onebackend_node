@@ -106,12 +106,15 @@ export const getTopViewedItem = async (items, action) => {
     };
   }
   const userIds = [...new Set(activity.map((a) => a.user_id))];
+  
   const validUsers = await prisma.users.findMany({
     where: {
       id: { in: userIds },
     },
     select: { id: true },
   });
+  console.log(validUsers, 'validUsers');
+  
   const validUserSet = new Set(validUsers.map((u) => u.id));
   const filteredActivity = activity.filter((a) => validUserSet.has(a.user_id));
   const groupedCounts = {};
@@ -305,3 +308,20 @@ export const validateTrackingBody = (body = {}) => {
 
   return filtered;
 };
+
+
+
+export const convertBigIntToNumber = (obj) => {
+    if (Array.isArray(obj)) {
+      return obj.map(convertBigIntToNumber);
+    } else if (obj !== null && typeof obj === "object") {
+      for (const key in obj) {
+        if (typeof obj[key] === "bigint") {
+          obj[key] = Number(obj[key]);
+        } else if (typeof obj[key] === "object") {
+          obj[key] = convertBigIntToNumber(obj[key]);
+        }
+      }
+    }
+    return obj;
+  };
