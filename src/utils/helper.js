@@ -108,7 +108,7 @@ export const getTopViewedItem = async (items, action) => {
   const userIds = [...new Set(activity.map((a) => a.user_id))];
   const validUsers = await prisma.users.findMany({
     where: {
-      id: { in: userIds }
+      id: { in: userIds },
     },
     select: { id: true },
   });
@@ -173,8 +173,6 @@ export const getTopViewedItem = async (items, action) => {
   };
 };
 
-
-
 export const getIgnoreList = async (req) => {
   const allCisIds = [
     29836198, 2147494219, 2147494218, 2147494217, 2147498474, 22899,
@@ -193,4 +191,117 @@ export const getIgnoreList = async (req) => {
 
   ignoreUserIds = ignoreUserIds.map((u) => u.user_id);
   return ignoreUserIds;
+};
+
+export const getIp = async (req) => {
+  let ip =
+    req.headers["x-forwarded-for"] ||
+    req.connection.remoteAddress ||
+    req.socket.remoteAddress ||
+    (req.connection.socket ? req.connection.socket.remoteAddress : null);
+
+  if (ip && ip.includes(",")) {
+    ip = ip.split(",")[0].trim();
+  }
+
+  return ip || "UNKNOWN";
+};
+
+export async function ignoreIds() {
+  // Step 1: Get unique user_ids from profiles
+  const profileIds = await getIgnoreList();
+
+  // Step 2: If empty, fallback to dummy ID
+  const idsToSearch = profileIds.length > 0 ? profileIds : [99999999999];
+
+  // Step 3: Get users from users table
+  const users = await prisma.users.findMany({
+    where: { id: { in: idsToSearch } },
+    select: { id: true },
+  });
+
+  const userIds = users.map((u) => u.id);
+
+  // Step 4: Merge with static IDs and return
+  return [
+    ...userIds,
+    2147501158,
+    2147518406,
+    2147532264,
+    2147501106,
+    2147532412,
+    2147528355,
+    2147530520,
+    2147530480,
+    2147530479,
+    2147530478,
+    2147528353,
+    2147528347,
+    2147528345,
+    2147528335,
+    2147487329,
+    2147528333,
+    2147528283,
+    2147528291,
+    2147518423,
+    2147528258,
+    2147528255,
+    2147528274,
+    2147528275,
+    2147528276,
+    2147528277,
+    2147528278,
+    29510,
+    29837060,
+    2147532266,
+    2147528327,
+    2147528312,
+    2147528295,
+    2147528260,
+    2147528257,
+    2147528235,
+    2147528252,
+    2147528257,
+    2147528260,
+    2147528272,
+    2147528273,
+    2147528290,
+    2147528292,
+    2147528295,
+    2147528296,
+    2147528301,
+    2147528302,
+    2147528303,
+    2147528312,
+    2147528313,
+    2147528348,
+    2147528363,
+    296646,
+  ];
+
+  
+}
+
+
+export const validateTrackingBody = (body = {}) => {
+  const filtered = {};
+
+  for (const [key, value] of Object.entries(body)) {
+    if (value === null || value === undefined) continue;
+    if (typeof value === "number" && value === 0) continue;
+    if (typeof value === "string" && value.trim() === "") continue;
+
+    // keep Yes/No always
+    if (typeof value === "string" && ["yes", "no"].includes(value.toLowerCase())) {
+      filtered[key] = value;
+      continue;
+    }
+
+    // keep everything else truthy
+    if (value) {
+      filtered[key] = value;
+    }
+  }
+
+  return filtered;
 };

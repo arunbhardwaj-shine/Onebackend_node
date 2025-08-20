@@ -25,6 +25,11 @@ export const sendResponse = (res, status, message, data = null) => {
   res.status(status).json({ status, message, data });
 };
 
+export const sendPermotionResponse = (res, status,data = null) => {
+  res.status(status).json({...data});
+};
+
+
 // Common JWT helper
 export const generateToken = (userId) => jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: "1d" });
 
