@@ -1,7 +1,6 @@
 import { getIgnoreList } from "../../utils/helper.js";
 
-export const 
-prismaMiddleware = async (params, next) => {
+export const  prismaMiddleware = async (params, next) => {
     if (["users"].includes(params.model)) {
         if (!params.args) params.args = {};
 
