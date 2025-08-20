@@ -1,5 +1,5 @@
 BigInt.prototype.toJSON = function() {
-  return this.toString();
+  return Number(this);
 };
 BigInt.prototype.valueOf = function() {
   return this;
