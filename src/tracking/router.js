@@ -9,10 +9,12 @@ import {
 
 const router = Router();
 
-router.route("/tracking").post(insertData);
-router.route("/update-tracking").post(updateData);
-router.route("/video-tracking").post(insertVideoData);
-router.route("/update-video-tracking").post(updateVideoData);
-router.route("/check-user-activity").post(checkUserActivity);
+router.post("/tracking",insertData);
+router.post("/update-tracking",updateData);
+router.post("/video-tracking",insertVideoData);
+router.post("/update-video-tracking",updateVideoData);
+router.post("/check-user-activity",checkUserActivity);
+
+
 
 export default router;
