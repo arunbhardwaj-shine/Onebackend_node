@@ -1,15 +1,17 @@
 // src/extensions/users.js
 import { Prisma } from "@prisma/client";
-import { getIgnoreList } from "../utils/helper.js";
+import { convertBigIntToNumber, getIgnoreList } from "../utils/helper.js";
+import mergeWhere from "../utils/mergeWhere.js";
 
 export const userExtension = Prisma.defineExtension({
   name: "userFilter",
   query: {
-    user: {
+    users: {
       async findMany({ args, query }) {
-        args.where = {
-          ...args.where,
-          id: { notIn: await getIgnoreList() },
+        const ignoreList = await getIgnoreList();
+
+        const extraWhere = {
+          id: { notIn: ignoreList },
           AND: [
             { email: { not: { contains: "octapharma.com" } } },
             { email: { not: { contains: "shinedezign" } } },
@@ -17,15 +19,23 @@ export const userExtension = Prisma.defineExtension({
             { email: { not: { contains: "julien" } } },
           ],
         };
+
+        args.where = mergeWhere(args.where || {}, extraWhere);
         return query(args);
       },
       async findFirst({ args, query }) {
-        args.where = {
-          ...args.where,
-          id: { notIn: await getIgnoreList() },
-        };
+        const ignoreList = await getIgnoreList();
+        args.where = mergeWhere(args.where || {}, { id: { notIn: ignoreList } });
         return query(args);
       },
     },
+   async $allOperations({ model, operation, args, query }) {
+      const result = await query(args)
+      return convertBigIntToNumber(result)
+
+    },
   },
+  
 });
+
+ 

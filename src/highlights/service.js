@@ -57,6 +57,7 @@ export const getAllHighlights = async (req) => {
   const highlights = await prisma.highlight.findMany({
     select: {
       id: true,
+      user_id: true,
       position: true,
       heading: true,
       sub_heading: true,

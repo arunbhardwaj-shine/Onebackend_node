@@ -21,47 +21,50 @@ const modelsWithSoftDelete = [
 
 export const softDelete = Prisma.defineExtension({
   name: "softDelete",
-  query: Object.fromEntries(
-    modelsWithSoftDelete.map((model) => [
-      model,
-      {
-        async delete({ args, query }) {
+  query: {
+    $allModels: {
+      async delete({ model, args, query }) {
+        if (modelsWithSoftDelete.includes(model)) {
           return query({
             ...args,
             data: { deleted_at: new Date() },
           });
-        },
-        async deleteMany({ args, query }) {
-          return query({
-            ...args,
-            data: { deleted_at: new Date() },
-          });
-        },
-        async findMany({ args, query }) {
-          args.where = { ...args.where, deleted_at: null };
-          return query(args);
-        },
-        async findFirst({ args, query }) {
-          args.where = { ...args.where, deleted_at: null };
-          return query(args);
-        },
-        async findUnique({ args, query }) {
-          args.where = { ...args.where, deleted_at: null };
-          return query(args);
-        },
-        async update({ args, query }) {
-          args.where = { ...args.where, deleted_at: null };
-          return query(args);
-        },
-        async updateMany({ args, query }) {
-          args.where = { ...args.where, deleted_at: null };
-          return query(args);
-        },
-        async create({ args, query }) {
-          args.data = { ...args.data, deleted_at: null };
-          return query(args);
-        },
+        }
+        return query(args);
       },
-    ])
-  ),
+      async deleteMany({ model, args, query }) {
+        if (modelsWithSoftDelete.includes(model)) {
+          return query({
+            ...args,
+            data: { deleted_at: new Date() },
+          });
+        }
+        return query(args);
+      },
+      async findMany({ model, args, query }) {
+        if (modelsWithSoftDelete.includes(model)) {
+          args.where = { ...(args.where || {}), deleted_at: null };
+        }
+        return query(args);
+      },
+      async update({ model, args, query }) {
+        if (modelsWithSoftDelete.includes(model)) {
+          args.where = { ...(args.where || {}), deleted_at: null };
+        }
+        return query(args);
+      },
+      async updateMany({ model, args, query }) {
+        if (modelsWithSoftDelete.includes(model)) {
+          args.where = { ...(args.where || {}), deleted_at: null };
+        }
+        return query(args);
+      },
+      async create({ model, args, query }) {
+        if (modelsWithSoftDelete.includes(model)) {
+          args.data = { ...(args.data || {}), deleted_at: null };
+        }
+        return query(args);
+      },
+    },
+  },
 });
