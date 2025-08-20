@@ -93,7 +93,7 @@ export async function calculateIrtCounts(createdBy, includeUserType = true) {
       }
     }
      else if (pdfMailCount != 0) {
-      // Laravel condition: userCount != 0
+      
       if (isBlocked(user.block_reminder)) {
         category = "Blocked";
         isWatchedAll = 7;
@@ -101,7 +101,7 @@ export async function calculateIrtCounts(createdBy, includeUserType = true) {
         const created = mailOpenedCreated
           ? dayjs(mailOpenedCreated).isBefore(currentDate)
           : false;
-        category = pdfMailCount >= 5 && created ? "ignored" : "invited"; // match Laravel
+        category = pdfMailCount >= 5 && created ? "ignored" : "invited"; 
         isWatchedAll = category === "ignored" ? 4 : 3;
       }
     }
@@ -115,7 +115,7 @@ export async function calculateIrtCounts(createdBy, includeUserType = true) {
       }
     }
 
-    // Update counts exactly like Laravel
+   
     if (includeUserType) {
       if (!categoryCounts[userType])
         categoryCounts[userType] = {
@@ -399,7 +399,6 @@ export const getSiteWiseIrtData = async (createdBy, sort) => {
   }
 };
 
-
 export const getSiteRegistrationList = async (createdBy) => {
   const pdfData = await fetchPdfData(createdBy);
   const users = await fetchUsersDetails(createdBy);
@@ -570,7 +569,6 @@ function isBlocked(blockReminder) {
   return blockReminder === 1;
 }
 
-// ========== DB QUERIES ==========
 
 async function fetchPdfData(createdBy) {
   const pdfData = await prisma.pdfs.findMany({
@@ -736,7 +734,7 @@ async function fetchUserVideoTracks(pdfIds, userIds) {
   return userTracksMapping;
 }
 
-// 🟢 Fetch Trial Sites
+//  Fetch Trial Sites
 export async function fetchTrialSites(createdBy) {
   const allSites = await prisma.trial_site.findMany({
     select: {
@@ -760,7 +758,7 @@ export async function fetchTrialSites(createdBy) {
   return TrackingMapping;
 }
 
-// 🟢 Fetch Certificates
+//  Fetch Certificates
 export async function fetchCertificates(pdfIds, userIds, defaultPdfRole) {
   const ids = Object.keys(userIds).map((id) => Number(id));
 
@@ -796,7 +794,7 @@ export async function fetchCertificates(pdfIds, userIds, defaultPdfRole) {
   return certificatesMapping;
 }
 
-// 🟢 Fetch Email Tracking Data
+//  Fetch Email Tracking Data
 export async function fetchEmailTrackingData(pdfList, userIds, defaultPdfRole) {
   const ids = Object.keys(userIds).map((id) => Number(id));
 
