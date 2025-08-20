@@ -607,7 +607,7 @@ async function fetchPdfData(createdBy) {
 }
 
 async function fetchUsers(createdBy) {
-  return prisma.profiles.findMany({
+  const profiles =await prisma.profiles.findMany({
     where: {
       created_by: createdBy,
       IRT: true,
@@ -624,6 +624,16 @@ async function fetchUsers(createdBy) {
       block_reminder: true, // also used later in isBlocked()
     },
   });
+ 
+  const profilesIds = profiles.map((p) => p.user_id);
+  const users = await prisma.users.findMany({
+    where: { id: { in: profilesIds } },
+    select: { id: true, email: true, country: true },
+  });
+  const usersIds = users.map((u) => u.id);  
+  console.log(profiles.filter((p) => !usersIds.includes(p.user_id)))
+ 
+  return profiles.filter((p) => usersIds.includes(p.user_id));
 }
 
 async function fetchUserPdfData(userIds, pdfIds) {
