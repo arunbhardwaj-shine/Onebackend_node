@@ -2,18 +2,6 @@ import { asyncHandler, sendResponse } from "../utils/shared.js";
 import * as analyticsService from "./service.js";
 import prisma from "../prisma/client.js";
 
-// export const getIrtCount = asyncHandler(async (req, res) => {
-//   try {
-//     // const createdBy = req.body.created_by;
-//     const createdBy = req.params.created_by;
-//     console.log(createdBy, "createdBy");
-//     const categoryCounts = await analyticsService.calculateIrtCounts(createdBy, true);
-
-//     return sendResponse(res, 200, "IRT Count", categoryCounts);
-//   } catch (error) {
-//     return sendResponse(res, 500, "An error occurred: " + error.message, []);
-//   }
-// });
 
 export async function getIrtCount(req, res) {
   try {

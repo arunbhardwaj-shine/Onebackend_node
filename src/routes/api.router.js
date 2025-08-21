@@ -16,7 +16,7 @@ router.use("/rnd", rndRouter);
 router.use("/events", eventRouter);
 router.use("/promotions", promotionRouter);
 router.use("/auth", authRouter);
-router.use("/", trackRouter);
+router.use("/tracking", trackRouter);
 
 
 export default router;
