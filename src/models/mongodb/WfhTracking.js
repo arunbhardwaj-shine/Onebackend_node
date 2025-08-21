@@ -13,10 +13,10 @@ const WFHTrackingSchema = new mongoose.Schema(
     wilateCalenderClicked: String,
     year: Number,
     month: Number,
-    calendar_clicked: { type: Number},
-    download_clicked: { type: Number},
-    video_clicked: { type: Number},
-    link_clicked: { type: Number},
+    calendar_clicked: { type: Number },
+    download_clicked: { type: Number },
+    video_clicked: { type: Number },
+    link_clicked: { type: Number },
     cookiesClicked: String,
     clinicalEfficacyVideoClicked: String,
     popUpVideoStartTime: String,
@@ -36,16 +36,15 @@ const WFHTrackingSchema = new mongoose.Schema(
     nuwiqRegistration: String,
     wilateRegistration: String,
   },
-    {
+  {
     databaseName: "onesource",
-    strict : false,
+    strict: false,
     timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
     collection: "one_source_wfh_tracking",
     toJSON: { virtuals: true },
     toObject: { virtuals: true },
-    versionKey: false 
+    versionKey: false,
   }
-
 );
 
 // Accessors (virtuals) for "Yes/No" instead of 1/0
@@ -61,6 +60,5 @@ WFHTrackingSchema.virtual("videoClicked").get(function () {
 WFHTrackingSchema.virtual("linkClicked").get(function () {
   return this.link_clicked == 1 ? "Yes" : "No";
 });
-
 
 export default mongoose.model("WFHTracking", WFHTrackingSchema);
