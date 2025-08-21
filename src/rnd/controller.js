@@ -25,30 +25,9 @@ export async function getIrtCount(req, res) {
 
 export const getAllIrtCount = async (req, res) => {
   try {
-    // const createdBy = req.body.created_by;
+    // const createdBy = req.body.created_by; 
     const createdBy = req.params.created_by;
-
-    // Reusable function like your calculateIrtCounts
-    const calculateIrtCounts = async (createdBy, someFlag = false) => {
-      // Example logic: count profiles grouped by category/status
-      // Adjust fields based on your schema
-      const counts = await prisma.profiles.groupBy({
-        by: ["user_status"],
-        where: {
-          created_by: createdBy,
-          IRT: true,
-          user_id: { not: 0 },
-        },
-        _count: { _all: true },
-      });
-
-      return counts.map((c) => ({
-        status: c.user_status,
-        count: c._count._all,
-      }));
-    };
-
-    const categoryCounts = await calculateIrtCounts(createdBy, false);
+    const categoryCounts = await analyticsService.calculateIrtCounts(createdBy, false);
 
     return res.status(200).json({
       status: 200,
@@ -58,7 +37,7 @@ export const getAllIrtCount = async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       status: 500,
-      message: "An error occurred: " + error.message,
+      message: `An error occurred: ${error.message}`,
       data: [],
     });
   }

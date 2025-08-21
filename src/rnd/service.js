@@ -362,7 +362,7 @@ export const getSiteWiseIrtData = async (createdBy, sort) => {
     const sortedSiteNumbers = sortedIndexes.map((i) => siteNumbers[i]);
     const sortedCompleted = sortedIndexes.map((i) => completedData[i]);
     const sortedNotCompleted = sortedIndexes.map((i) => notCompletedData[i]);
-    console.log(sortedCompleted.filter((v) => v !== 0).length, "totalSites1");
+    // console.log(sortedCompleted.filter((v) => v !== 0).length, "totalSites1");
     
     return {
       formattedData: {
@@ -375,7 +375,7 @@ export const getSiteWiseIrtData = async (createdBy, sort) => {
       totalSites: sortedCompleted.filter((v) => v !== 0).length,
     };
   } else {
-    console.log(completedData.filter((v) => v !== 0).length, "totalSites2");
+    // console.log(completedData.filter((v) => v !== 0).length, "totalSites2");
     return {
       formattedData: {
         site_numbers: siteNumbers,
