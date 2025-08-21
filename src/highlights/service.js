@@ -54,6 +54,8 @@ export const getPostById = async (id) => {
 };
 
 export const getAllHighlights = async (req) => {
+
+  const search = req.query.q || "";
   const highlights = await prisma.highlight.findMany({
     select: {
       id: true,
@@ -67,6 +69,14 @@ export const getAllHighlights = async (req) => {
       live_status: true,
       created_at: true,
     },
+    where: {
+      ...(!!search && {
+        OR: [
+          { heading: { contains: search } },
+        ],
+      }),
+    },
+    
   });
 
   const [posts, pagination] = await getBaseSearchQuery(req, highlights, [

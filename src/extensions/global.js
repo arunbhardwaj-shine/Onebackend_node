@@ -6,7 +6,7 @@ export const globalExtension = Prisma.defineExtension({
   query: {
     one_source_events: {
       async findMany({ args, query }) {
-        args.where = { ...(args.where || {}), deleted_at: null, user_id: 18207 };
+        args.where = { ...(args.where || {}), deleted_at: null, user_id: 3 };
         return query(args);
       },
     },

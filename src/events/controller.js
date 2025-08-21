@@ -19,3 +19,13 @@ export const deleteEvent = asyncHandler(async (req, res) => {
     if (!deleted) return sendResponse(res, 404, "Event not found");
     sendResponse(res, 200, "Event deleted successfully");
 });
+
+export const checkLiveEvent = asyncHandler(async (req, res) => {
+    const event = await eventService.checkLiveEvent(req.query.status);
+    sendResponse(res, event.status, event.message, event.data , {code: event.code});
+});
+export const checkLiveEventRd = asyncHandler(async (req, res) => {
+    const { eventCode } = req.params;
+    const event = await eventService.checkLiveEventRD(req,eventCode);
+    sendResponse(res, event.status, event.message, event.data , {code: event.code});
+});

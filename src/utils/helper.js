@@ -86,6 +86,7 @@ function processClicks(
 
 export const getTopViewedItem = async (items, action) => {
   const itemIds = items.map((post) => Number(post.id));
+  console.log(itemIds);
   const activity = await Tracking.find({
     action,
     article_id: { $in: itemIds },
@@ -114,7 +115,6 @@ export const getTopViewedItem = async (items, action) => {
     },
     select: { id: true },
   });
-  console.log(validUsers, 'validUsers');
   
   const validUserSet = new Set(validUsers.map((u) => u.id));
   const filteredActivity = activity.filter((a) => validUserSet.has(a.user_id));
@@ -321,6 +321,9 @@ export const convertBigIntToNumber = (obj) => {
           obj[key] = Number(obj[key]);
         } else if (typeof obj[key] === "object") {
           obj[key] = convertBigIntToNumber(obj[key]);
+        }
+        if(key =='deleted_at') {
+          delete obj[key];
         }
       }
     }
