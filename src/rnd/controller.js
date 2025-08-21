@@ -2,12 +2,14 @@ import { asyncHandler, sendResponse } from "../utils/shared.js";
 import * as analyticsService from "./service.js";
 import prisma from "../prisma/client.js";
 
-
 export async function getIrtCount(req, res) {
   try {
     // const createdBy = req.body.created_by;
     const createdBy = req.params.created_by;
-    const categoryCounts = await analyticsService.calculateIrtCounts(createdBy, true);
+    const categoryCounts = await analyticsService.calculateIrtCounts(
+      createdBy,
+      true
+    );
 
     return res.json({
       status: 200,
@@ -25,9 +27,12 @@ export async function getIrtCount(req, res) {
 
 export const getAllIrtCount = async (req, res) => {
   try {
-    // const createdBy = req.body.created_by; 
+    // const createdBy = req.body.created_by;
     const createdBy = req.params.created_by;
-    const categoryCounts = await analyticsService.calculateIrtCounts(createdBy, false);
+    const categoryCounts = await analyticsService.calculateIrtCounts(
+      createdBy,
+      false
+    );
 
     return res.status(200).json({
       status: 200,
@@ -50,7 +55,7 @@ export const trainingCompletion = asyncHandler(async (req, res) => {
     // const initial = req.body.initial || 0;
 
     const createdBy = req.params.created_by;
-    const sync = parseInt(req.query.sync || 0, 10);    
+    const sync = parseInt(req.query.sync || 0, 10);
     const initial = parseInt(req.query.initial || 0, 10);
 
     if (sync === 1) {
@@ -146,51 +151,52 @@ export const trainingCompletion = asyncHandler(async (req, res) => {
   }
 });
 
-export const siteRegistration = asyncHandler(async (req, res) => {
-    try {
+export const siteRegistration = async (req, res) => {
+  try {
     //   const sort = req.body.sort || 0;
     //   const createdBy = req.body.created_by;
-      const createdBy = req.params.created_by;
-      const sort = 0;
-  
-      const siteData = await analyticsService.getSiteWiseIrtData(createdBy, sort);
-  
-      return res.status(200).json({
-        status: 200,
-        message: 'Graph Of All Registration By IRTs',
-        data: siteData.formattedData,
-        total_sites: siteData.totalSites,
-      });
-    } catch (error) {
-      console.error(error);
-      return res.status(500).json({
-        status: 500,
-        message: 'An error occurred',
-        data: [],
-      });
-    }
-});
+    const createdBy = req.params.created_by;
+    const sort = 0;
+
+    const { formattedData, totalSites } =
+      await analyticsService.getSiteRegistrationData(createdBy, sort);
+
+    return res.status(200).json({
+      status: 200,
+      message: "Graph Of All Registration By IRTs",
+      data: formattedData,
+      total_sites: totalSites,
+    });
+  } catch (err) {
+    console.error("siteRegistration error:", err.message);
+    return res.status(500).json({
+      status: 500,
+      message: "An error occurred",
+      data: [],
+    });
+  }
+};
 
 export const siteRegistrationList = asyncHandler(async (req, res) => {
-    try {
+  try {
     //   const createdBy = req.body.created_by;
     const createdBy = req.params.created_by;
-  
-      const { formattedData, totalSites } = await analyticsService.getSiteRegistrationList(createdBy);
-  
-      return res.status(200).json({
-        status: 200,
-        message: "Listing Of All Registration By IRTs",
-        data: formattedData,
-        total_sites: totalSites,
-      });
-    } catch (error) {
-      console.error("siteRegistrationList error:", error);
-      return res.status(500).json({
-        status: 500,
-        message: "An error occurred",
-        data: [],
-      });
-    }
-});
 
+    const { formattedData, totalSites } =
+      await analyticsService.getSiteRegistrationList(createdBy);
+
+    return res.status(200).json({
+      status: 200,
+      message: "Listing Of All Registration By IRTs",
+      data: formattedData,
+      total_sites: totalSites,
+    });
+  } catch (error) {
+    console.error("siteRegistrationList error:", error);
+    return res.status(500).json({
+      status: 500,
+      message: "An error occurred",
+      data: [],
+    });
+  }
+});

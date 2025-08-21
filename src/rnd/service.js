@@ -254,7 +254,7 @@ export async function trainingCompletionCron(createdBy) {
   return users;
 }
 
-export const getSiteWiseIrtData = async (createdBy, sort) => {
+export const getSiteRegistrationData = async (createdBy, sort) => {
   const pdfData = await fetchPdfData(createdBy);
   const users = await fetchUsersDetails(createdBy);
   const trialSites = await fetchTrialSites(createdBy);
@@ -272,7 +272,7 @@ export const getSiteWiseIrtData = async (createdBy, sort) => {
   );
   const userTracksMapping = await fetchUserVideoTracks(pdfData.pdfIds, userIds);
 
-  const siteWiseUsersData = {};
+  let siteWiseUsersData = {};
   for (const siteNumber in trialSites) {
     siteWiseUsersData[siteNumber] = {};
   }
@@ -283,58 +283,93 @@ export const getSiteWiseIrtData = async (createdBy, sort) => {
     const userId = user.user_id;
     const pdfIds = userPdfData[userId] || [];
     const pdfId = pdfData.pdfMapping[user.user_type] || null;
-    const userCount =
-      userCounts[pdfId]?.[userId]?.pdf_mail_opened_count ?? null;
     const tracks = userTracksMapping[userId] || [];
 
+    let userCount = userCounts[pdfId]?.[userId]?.pdf_mail_opened_count ?? null;
     let category = "new";
     let trainingStatus = 1;
 
-    if (isBlocked(user.block_reminder)) {
-      category = "Blocked";
-      trainingStatus = 7;
-    } else if (pdfIds.length === 0) {
-      category =
-        userCount >= 5 &&
-        userCounts[pdfId]?.[userId]?.pdf_mail_opened_created <= currentDate
-          ? "ignored"
-          : "invited";
-      trainingStatus = userCount >= 5 ? 4 : 3;
-    } else {
-      const incompleteCount =
-        userCounts[pdfId]?.[userId]?.training_incomplete_count ?? 0;
-      const isWatchedAll = await theIsTrainingCompleted(pdfIds, tracks);
+    if (userCount !== null) {
+      if (pdfIds.length > 0) {
+        userCount = userCounts[pdfId]?.[userId]?.training_incomplete_count ?? 0;
 
-      if (isWatchedAll === 2) {
-        category = "Completed";
-        trainingStatus = 2;
-      } else if (
-        incompleteCount >= 5 &&
-        userCounts[pdfId]?.[userId]?.training_incomplete_created <= currentDate
-      ) {
-        category = "notCompleted";
-        trainingStatus = 6;
+        const isWatchedAll = await theIsTrainingCompleted(pdfIds, tracks);
+
+        if (isWatchedAll === 2) {
+          category = "Completed";
+          trainingStatus = 2;
+        } else if (isBlocked(user.block_reminder)) {
+          category = "Blocked";
+          trainingStatus = 7;
+        } else {
+          const created = userCounts[pdfId]?.[userId]
+            ?.training_incomplete_created
+            ? dayjs(
+                userCounts[pdfId][userId].training_incomplete_created
+              ).isBefore(currentDate)
+            : false;
+
+          category = userCount >= 5 && created ? "notCompleted" : "started";
+          trainingStatus = userCount >= 5 ? 6 : 5;
+        }
       } else {
-        category = "started";
-        trainingStatus = 5;
+        if (isBlocked(user.block_reminder)) {
+          category = "Blocked";
+          trainingStatus = 7;
+        } else {
+          const created = userCounts[pdfId]?.[userId]?.pdf_mail_opened_created
+            ? dayjs(userCounts[pdfId][userId].pdf_mail_opened_created).isBefore(
+                currentDate
+              )
+            : false;
+
+          category = userCount >= 5 && created ? "ignored" : "invited";
+          trainingStatus = userCount >= 5 && created ? 4 : 3;
+        }
+      }
+    } else {
+      if (isBlocked(user.block_reminder)) {
+        category = "Blocked";
+        trainingStatus = 7;
+      } else {
+        category = "new";
+        trainingStatus = 1;
       }
     }
 
-    const siteNumber = user.site_number || "NA";
+    const site = trialSites[user.site_number] ?? null;
+    let siteNumber = "";
+    let siteNameWithNumber = "NA";
+
+    if (site) {
+      siteNumber = site.site_number ?? "";
+      const siteCountry = site.site_country ?? "NA";
+      siteNameWithNumber = `${user.site_name} (${siteNumber},${siteCountry})`;
+      if (!user.country) {
+        user.country = siteCountry;
+      }
+    }
+
+    user.training_status_code = trainingStatus;
+    user.site_name = siteNameWithNumber;
+    user.training_status = category;
+
     if (!siteWiseUsersData[siteNumber]) siteWiseUsersData[siteNumber] = {};
     if (!siteWiseUsersData[siteNumber][category])
       siteWiseUsersData[siteNumber][category] = [];
-    siteWiseUsersData[siteNumber][category].push(userId);
 
-    // Save status for user (optional)
-    user.training_status = category;
-    user.training_status_code = trainingStatus;
+    siteWiseUsersData[siteNumber][category].push(userId);
   }
 
-  // Prepare chart data
+  siteWiseUsersData = Object.fromEntries(
+    Object.entries(siteWiseUsersData).filter(
+      ([, categories]) => Object.keys(categories).length > 0
+    )
+  );
+
   const siteNumbers = Object.keys(siteWiseUsersData);
-  const completedData = [];
-  const notCompletedData = [];
+  let completedData = [];
+  let notCompletedData = [];
 
   for (const site of siteNumbers) {
     const categories = siteWiseUsersData[site];
@@ -342,15 +377,15 @@ export const getSiteWiseIrtData = async (createdBy, sort) => {
       ? categories["Completed"].length
       : 0;
     let notCompletedCount = 0;
-    Object.entries(categories).forEach(([status, users]) => {
-      if (status !== "Completed") notCompletedCount += users.length;
-    });
-
+    for (const status in categories) {
+      if (status !== "Completed") {
+        notCompletedCount += categories[status].length;
+      }
+    }
     completedData.push(completedCount);
     notCompletedData.push(notCompletedCount);
   }
 
-  // Sorting
   if (sort) {
     const combinedCounts = siteNumbers.map(
       (_, i) => notCompletedData[i] + completedData[i]
@@ -359,29 +394,39 @@ export const getSiteWiseIrtData = async (createdBy, sort) => {
       .map((v, i) => i)
       .sort((a, b) => combinedCounts[b] - combinedCounts[a]);
 
-    const sortedSiteNumbers = sortedIndexes.map((i) => siteNumbers[i]);
-    const sortedCompleted = sortedIndexes.map((i) => completedData[i]);
-    const sortedNotCompleted = sortedIndexes.map((i) => notCompletedData[i]);
-    // console.log(sortedCompleted.filter((v) => v !== 0).length, "totalSites1");
-    
     return {
       formattedData: {
-        site_numbers: sortedSiteNumbers,
+        site_numbers: sortedIndexes.map((i) => siteNumbers[i]),
         registered_irt: [
-          { name: "IRTs not completed training", data: sortedNotCompleted },
-          { name: "IRTs completed training", data: sortedCompleted },
+          {
+            name: "IRTs not completed training",
+            data: sortedIndexes.map((i) => notCompletedData[i]),
+          },
+          {
+            name: "IRTs completed training",
+            data: sortedIndexes.map((i) => completedData[i]),
+          },
         ],
       },
-      totalSites: sortedCompleted.filter((v) => v !== 0).length,
+      totalSites: completedData.filter((v) => v !== 0).length,
     };
   } else {
-    // console.log(completedData.filter((v) => v !== 0).length, "totalSites2");
+    const sortedIndexes = siteNumbers
+      .map((v, i) => i)
+      .sort((a, b) => (siteNumbers[a] > siteNumbers[b] ? 1 : -1));
+
     return {
       formattedData: {
-        site_numbers: siteNumbers,
+        site_numbers: sortedIndexes.map((i) => siteNumbers[i]),
         registered_irt: [
-          { name: "IRTs not completed training", data: notCompletedData },
-          { name: "IRTs completed training", data: completedData },
+          {
+            name: "IRTs not completed training",
+            data: sortedIndexes.map((i) => notCompletedData[i]),
+          },
+          {
+            name: "IRTs completed training",
+            data: sortedIndexes.map((i) => completedData[i]),
+          },
         ],
       },
       totalSites: completedData.filter((v) => v !== 0).length,
