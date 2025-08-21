@@ -1,4 +1,4 @@
-import { asyncHandler, validateFields, sendResponse } from "../utils/shared.js";
+import { asyncHandler, validateFields, sendResponse, sendPermotionResponse } from "../utils/shared.js";
 import * as TrackingService from "./service.js";
 import { getIp } from "../utils/shared.js";
 import {
@@ -141,3 +141,33 @@ function prepareTrackingData(req, userId, ipAddress) {
     month: now.getMonth() + 1,
   };
 }
+
+
+export const storeVistersDetails = asyncHandler (async (req, res) => {
+    const result = await TrackingService.storeVisters(req);
+    return sendPermotionResponse(res, result.status,result.data);
+})
+
+export const storeTimelineActivity = asyncHandler(async (req, res) => {
+  const result = await TrackingService.storeTimelineTracking(req);
+    return sendPermotionResponse(res, result.status,result.data);
+})
+
+export const registartionPageVisitersTracking = asyncHandler(async (req, res) => {
+  const result = await TrackingService.storeEventRegistrationPageVisitorsData(req);
+    return sendPermotionResponse(res, result.status,result.data);
+})
+
+export const linkTracking = asyncHandler(async (req, res) => {
+  const result = await TrackingService.storeLinkTraking(req);
+    return sendPermotionResponse(res, result.status,result.data);
+})
+
+export const deleteLinkTracking = asyncHandler(async (req, res) => {
+  const result = await TrackingService.deleteTracking(req);
+    return sendPermotionResponse(res, result.status,result.data);
+})
+
+
+
+

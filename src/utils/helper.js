@@ -208,6 +208,10 @@ export const getIp = async (req) => {
     ip = ip.split(",")[0].trim();
   }
 
+  if (ip.startsWith("::ffff:")) {
+    ip = ip.split(":").pop();
+  }
+
   return ip || "UNKNOWN";
 };
 

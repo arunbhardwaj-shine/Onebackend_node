@@ -1,5 +1,5 @@
 // models/Visiter.js
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const visiterSchema = new mongoose.Schema(
   {
