@@ -50,7 +50,7 @@ export const loginEventData = async (userId, userAgent, ipAddress) => {
       }
     });
 
-    return prisma.customEvent.findUnique({
+    return prisma.customevent.findUnique({
       where: { id: event.real_event_id },
       select: { id: true, event_code: true }
     });

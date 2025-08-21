@@ -32,7 +32,6 @@ export const userExtension = Prisma.defineExtension({
    async $allOperations({ model, operation, args, query }) {
       const result = await query(args)
       return convertBigIntToNumber(result)
-
     },
   },
   
