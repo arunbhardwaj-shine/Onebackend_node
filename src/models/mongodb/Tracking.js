@@ -3,14 +3,13 @@ import mongoose from "mongoose";
 
 const trackingSchema = new mongoose.Schema(
   {
-    _id: mongoose.Schema.Types.ObjectId,
     user_id: {
-      type:Number,
+      type: Number,
       // ref: "User",
       required: true,
     },
     article_id: {
-      type:Number,
+      type: Number,
       ref: "Article",
       required: true,
     },
@@ -19,13 +18,13 @@ const trackingSchema = new mongoose.Schema(
       required: true,
     },
     flag: {
-      type: String,
+      type: Number,
     },
     start_time: {
-      type: Date,
+      type: String,
     },
     end_time: {
-      type: Date,
+      type: String,
     },
     year: {
       type: Number,
@@ -33,14 +32,14 @@ const trackingSchema = new mongoose.Schema(
     month: {
       type: Number,
     },
-    deleted_at: {
-      type: Date,
-      default: null,
-    },
+    // deleted_at: {
+    //   type: Date,
+    //   default: null,
+    // },
   },
   {
     databaseName: "onesource",
-    collection: "one_source_tracking", 
+    collection: "one_source_tracking",
     timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
     toJSON: { virtuals: true },
     toObject: { virtuals: true },
@@ -48,11 +47,11 @@ const trackingSchema = new mongoose.Schema(
   }
 );
 
-trackingSchema.methods.toJSON = function () {
-  const obj = this.toObject();
-  delete obj.deleted_at;
-  return obj;
-};
+// trackingSchema.methods.toJSON = function () {
+//   const obj = this.toObject();
+//   delete obj.deleted_at;
+//   return obj;
+// };
 
 trackingSchema.virtual("formatted_created_at").get(function () {
   if (this.created_at) {

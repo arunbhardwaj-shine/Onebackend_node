@@ -1,5 +1,6 @@
 import prisma from "../prisma/client.js";
 import Tracking from "../models/mongodb/Tracking.js";
+import { asyncHandler, validateFields, sendResponse } from "../utils/shared.js";
 
 export function getImageUrl(path, folderName) {
   if (!path) return null;
@@ -325,3 +326,19 @@ export const convertBigIntToNumber = (obj) => {
     }
     return obj;
   };
+export function checkIgnoreCondition(userId, ipAddress) {
+  if (getIgnoreCondition(userId, ipAddress)) {
+    return true;
+  }
+  return false;  
+}
+
+export async function getIgnoreCondition(userId, ipAddress) { 
+  const ignoreList = await getIgnoreList(); 
+  return ignoreList.includes(userId) || ipAddress == null;
+}
+
+ export function getTimeNow() {
+  const now = new Date();
+  return now.toISOString().slice(0, 19).replace("T", " ");
+}

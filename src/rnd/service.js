@@ -2,7 +2,6 @@ import prisma from "../prisma/client.js";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc.js";
 
-
 dayjs.extend(utc);
 
 let defaultPdfRole = {
@@ -10,7 +9,6 @@ let defaultPdfRole = {
   "Site unblinded pharmacist": 3970,
   "Investigator-Blinded": 4521,
 };
-
 
 export async function calculateIrtCounts(createdBy, includeUserType = true) {
   const pdfData = await fetchPdfData(createdBy);
@@ -91,9 +89,7 @@ export async function calculateIrtCounts(createdBy, includeUserType = true) {
           trainingIncompleteCount >= 5 && created ? "notCompleted" : "started";
         isWatchedAll = trainingIncompleteCount >= 5 ? 6 : 5;
       }
-    }
-     else if (pdfMailCount != 0) {
-      
+    } else if (pdfMailCount != 0) {
       if (isBlocked(user.block_reminder)) {
         category = "Blocked";
         isWatchedAll = 7;
@@ -101,11 +97,10 @@ export async function calculateIrtCounts(createdBy, includeUserType = true) {
         const created = mailOpenedCreated
           ? dayjs(mailOpenedCreated).isBefore(currentDate)
           : false;
-        category = pdfMailCount >= 5 && created ? "ignored" : "invited"; 
+        category = pdfMailCount >= 5 && created ? "ignored" : "invited";
         isWatchedAll = category === "ignored" ? 4 : 3;
       }
-    }
-     else {
+    } else {
       if (isBlocked(user.block_reminder)) {
         category = "Blocked";
         isWatchedAll = 7;
@@ -115,7 +110,6 @@ export async function calculateIrtCounts(createdBy, includeUserType = true) {
       }
     }
 
-   
     if (includeUserType) {
       if (!categoryCounts[userType])
         categoryCounts[userType] = {
@@ -278,12 +272,6 @@ export const getSiteWiseIrtData = async (createdBy, sort) => {
   );
   const userTracksMapping = await fetchUserVideoTracks(pdfData.pdfIds, userIds);
 
-  // Prepare site-wise structure
-  // const siteWiseUsersData = {};
-  // trialSites.forEach(site => {
-  //   siteWiseUsersData[site.site_number] = {};
-  // });
-
   const siteWiseUsersData = {};
   for (const siteNumber in trialSites) {
     siteWiseUsersData[siteNumber] = {};
@@ -374,7 +362,8 @@ export const getSiteWiseIrtData = async (createdBy, sort) => {
     const sortedSiteNumbers = sortedIndexes.map((i) => siteNumbers[i]);
     const sortedCompleted = sortedIndexes.map((i) => completedData[i]);
     const sortedNotCompleted = sortedIndexes.map((i) => notCompletedData[i]);
-
+    console.log(sortedCompleted.filter((v) => v !== 0).length, "totalSites1");
+    
     return {
       formattedData: {
         site_numbers: sortedSiteNumbers,
@@ -386,6 +375,7 @@ export const getSiteWiseIrtData = async (createdBy, sort) => {
       totalSites: sortedCompleted.filter((v) => v !== 0).length,
     };
   } else {
+    console.log(completedData.filter((v) => v !== 0).length, "totalSites2");
     return {
       formattedData: {
         site_numbers: siteNumbers,
@@ -512,7 +502,7 @@ export const getSiteRegistrationList = async (createdBy) => {
 
 // ========== HELPER FUNCTIONS ==========
 
-function theIsTrainingCompleted(pdfList, tracks) {
+async function theIsTrainingCompleted(pdfList, tracks) {
   let countC = 0;
   let countI = 0;
 
@@ -569,7 +559,6 @@ function isBlocked(blockReminder) {
   return blockReminder === 1;
 }
 
-
 async function fetchPdfData(createdBy) {
   const pdfData = await prisma.pdfs.findMany({
     where: {
@@ -607,7 +596,7 @@ async function fetchPdfData(createdBy) {
 }
 
 async function fetchUsers(createdBy) {
-  const profiles =await prisma.profiles.findMany({
+  const profiles = await prisma.profiles.findMany({
     where: {
       created_by: createdBy,
       IRT: true,
@@ -624,15 +613,15 @@ async function fetchUsers(createdBy) {
       block_reminder: true, // also used later in isBlocked()
     },
   });
- 
+
   const profilesIds = profiles.map((p) => p.user_id);
   const users = await prisma.users.findMany({
     where: { id: { in: profilesIds } },
     select: { id: true, email: true, country: true },
   });
-  const usersIds = users.map((u) => u.id);  
-  console.log(profiles.filter((p) => !usersIds.includes(p.user_id)))
- 
+  const usersIds = users.map((u) => u.id);
+  // console.log(profiles.filter((p) => !usersIds.includes(p.user_id)))
+
   return profiles.filter((p) => usersIds.includes(p.user_id));
 }
 
