@@ -76,7 +76,7 @@ export async function calculateIrtCounts(createdBy, includeUserType = true) {
       userCounts?.[pdfId]?.[userId]?.pdf_mail_opened_created;
 
     if (pdfIds.length > 0) {
-      isWatchedAll = theIsTrainingCompleted(pdfIds, tracks);
+      isWatchedAll = await theIsTrainingCompleted(pdfIds, tracks);
       if (isWatchedAll === 2) category = "completed";
       else if (isBlocked(user.block_reminder)) {
         category = "Blocked";
