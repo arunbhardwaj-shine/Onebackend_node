@@ -230,15 +230,16 @@ export async function trainingCompletionCron(createdBy) {
     user.reminders_sent = userCount;
   }
 
-  // Save graph data
+ // Save / update graph data (Prisma equivalent of updateOrCreate)
   await prisma.cis_graph_data.upsert({
     where: {
-      graph_name_send_by: {
-        graph_name: "training_completion_v2",
+      send_by_graph_name: {
         send_by: createdBy,
+        graph_name: "training_completion_v2",
       },
     },
     update: {
+      distribute_id: 0,
       graph_data: JSON.stringify(users),
       updated: new Date(),
     },
@@ -250,6 +251,38 @@ export async function trainingCompletionCron(createdBy) {
       updated: new Date(),
     },
   });
+
+  
+
+//   const existing = await prisma.cis_graph_data.findFirst({
+//   where: {
+//     send_by: createdBy,
+//     graph_name: "training_completion_v2",
+//   },
+// });
+
+// if (existing) {
+//   // Update if record already exists
+//   await prisma.cis_graph_data.update({
+//     where: { id: existing.id }, // use primary key
+//     data: {
+//       graph_data: JSON.stringify(users),
+//       updated: new Date(),
+//     },
+//   });
+// } else {
+//   // Create if no record found
+//   await prisma.cis_graph_data.create({
+//     data: {
+//       graph_name: "training_completion_v2",
+//       send_by: createdBy,
+//       distribute_id: 0,
+//       graph_data: JSON.stringify(users),
+//       updated: new Date(),
+//     },
+//   });
+// }
+
 
   return users;
 }
@@ -490,8 +523,7 @@ export const getSiteRegistrationList = async (createdBy) => {
           trainingStatus = 2;
         } else if (
           incompleteCount >= 5 &&
-          userCounts[pdfId]?.[userId]?.training_incomplete_created <=
-            currentDate
+          userCounts[pdfId]?.[userId]?.training_incomplete_created <= currentDate
         ) {
           category = "notCompleted";
           trainingStatus = 6;
@@ -510,7 +542,23 @@ export const getSiteRegistrationList = async (createdBy) => {
       trainingStatus = 7;
     }
 
-    const siteNumber = user.site_number || "NA";
+    // --- Handle site info like Laravel ---
+    const site = trialSites[user.site_number] || null;
+    let siteNameWithNumber = "NA";
+    let siteNumber = "";
+    let siteCountry = "NA";
+
+    if (site) {
+      siteNumber = site.site_number || "";
+      siteCountry = site.site_country || "NA";
+      siteNameWithNumber = `${user.site_name} (${siteNumber},${siteCountry})`;
+
+      // If user has no country, fallback to site country
+      if (!user.country) {
+        user.country = siteCountry;
+      }
+    }
+
     if (!siteWiseUsersData[siteNumber]) {
       siteWiseUsersData[siteNumber] = {
         Users: [],
@@ -526,6 +574,11 @@ export const getSiteRegistrationList = async (createdBy) => {
       user.first_name = `${user.first_name} ${user.last_name}`;
       user.binded = user.blind_type ? "Yes" : "No";
       user.blind_type = user.blind_type ? "yes" : "no";
+
+      // --- Keep Laravel’s naming ---
+      user.site_name = siteNameWithNumber;
+      user.training = category;
+
       siteWiseUsersData[siteNumber].Users.push(user);
     }
 
@@ -544,6 +597,7 @@ export const getSiteRegistrationList = async (createdBy) => {
     totalSites: filteredSiteData.length,
   };
 };
+
 
 // ========== HELPER FUNCTIONS ==========
 
@@ -803,47 +857,75 @@ export async function fetchTrialSites(createdBy) {
 }
 
 //  Fetch Certificates
-export async function fetchCertificates(pdfIds, userIds, defaultPdfRole) {
-  const ids = Object.keys(userIds).map((id) => Number(id));
+// export async function fetchCertificates(pdfIds, userIds, defaultPdfRole) {
+//   const ids = Object.keys(userIds).map((id) => Number(id));
 
-  const certificates = await prisma.certificate.findMany({
-    select: {
-      user_id: true,
-      pdf_link: true,
-      createdAt: true,
-      pdfId: true,
-    },
-    where: {
-      user_id: { in: ids },
-      pdfId: { in: pdfIds },
-    },
+//   const certificates = await prisma.certificate.findMany({
+//     select: {
+//       user_id: true,
+//       pdf_link: true,
+//       createdAt: true,
+//       pdfId: true,
+//     },
+//     where: {
+//       user_id: { in: ids },
+//       pdfId: { in: pdfIds },
+//     },
+//   });
+
+//   const certificatesMapping = {};
+//   certificates.forEach((certificate) => {
+//     const userId = certificate.user_id;
+//     const pdfId = defaultPdfRole[userIds[userId]]; // map role → pdfId
+
+//     if (pdfId === certificate.pdfId) {
+//       if (!certificatesMapping[pdfId]) certificatesMapping[pdfId] = {};
+//       certificatesMapping[pdfId][userId] = {
+//         user_id: userId,
+//         pdf_link: certificate.pdf_link,
+//         date: dayjs(certificate.createdAt).format("YYYY-MM-DD HH:mm:ss"),
+//         pdf_id: certificate.pdfId,
+//       };
+//     }
+//   });
+
+//   return certificatesMapping;
+// }
+
+async function fetchCertificates(pdfIds, userIds) {
+  const rows = await prisma.certificate.findMany({
+    where: { pdfId: { in: pdfIds } },
   });
 
-  const certificatesMapping = {};
-  certificates.forEach((certificate) => {
-    const userId = certificate.user_id;
-    const pdfId = defaultPdfRole[userIds[userId]]; // map role → pdfId
+  const certificates = {};
 
-    if (pdfId === certificate.pdfId) {
-      if (!certificatesMapping[pdfId]) certificatesMapping[pdfId] = {};
-      certificatesMapping[pdfId][userId] = {
-        user_id: userId,
-        pdf_link: certificate.pdf_link,
-        date: dayjs(certificate.createdAt).format("YYYY-MM-DD HH:mm:ss"),
-        pdf_id: certificate.pdfId,
-      };
+  rows.forEach((row) => {
+    const { pdfId, user_id, user_type, pdf_link, date } = row;
+
+    // ✅ Initialize objects safely
+    if (!certificates[pdfId]) {
+      certificates[pdfId] = {};
     }
+    if (!certificates[pdfId][user_id]) {
+      certificates[pdfId][user_id] = {};
+    }
+
+    certificates[pdfId][user_id] = {
+      pdf_link,
+      date,
+    };
   });
 
-  return certificatesMapping;
+  return certificates;
 }
+
 
 //  Fetch Email Tracking Data
 export async function fetchEmailTrackingData(pdfList, userIds, defaultPdfRole) {
   const ids = Object.keys(userIds).map((id) => Number(id));
 
   // 1. Track Email
-  const trackEmails = await prisma.trackEmail.findMany({
+  const trackEmails = await prisma.track_emails.findMany({
     select: {
       user_id: true,
       status: true,
@@ -921,35 +1003,82 @@ export async function fetchEmailTrackingData(pdfList, userIds, defaultPdfRole) {
   });
 
   // Final Mapping
-  const userTrackingData = {};
-  ids.forEach((userId) => {
-    const rolePdfId = defaultPdfRole[userIds[userId]];
-    const emailInfo = emailData[rolePdfId]?.[userId] || null;
+  // const userTrackingData = {};
+  // ids.forEach((userId) => {
+  //   const rolePdfId = defaultPdfRole[userIds[userId]];
+  //   const emailInfo = emailData[rolePdfId]?.[userId] || null;
 
-    const dateFirstEmailSent = emailInfo?.first_email_sent || null;
-    const dateLastTrackEmail = emailInfo?.last_track_email
-      ? dayjs(emailInfo.last_track_email)
-      : null;
+  //   const dateFirstEmailSent = emailInfo?.first_email_sent || null;
+  //   const dateLastTrackEmail = emailInfo?.last_track_email
+  //     ? dayjs(emailInfo.last_track_email)
+  //     : null;
 
-    const trainingInfo = trainingByUser[userId] || null;
-    const dateLastTraining = trainingInfo
-      ? dayjs(trainingInfo.updated_at)
-      : dayjs("1970-01-01 00:00:00");
+  //   const trainingInfo = trainingByUser[userId] || null;
+  //   const dateLastTraining = trainingInfo
+  //     ? dayjs(trainingInfo.updated_at)
+  //     : dayjs("1970-01-01 00:00:00");
 
-    const latestDate = dateLastTraining.isAfter(dateLastTrackEmail)
-      ? dateLastTraining.format("DD-MMM-YYYY | hh:mm A")
-      : dateLastTrackEmail
-      ? dateLastTrackEmail.format("DD-MMM-YYYY | hh:mm A")
-      : "NA";
+  //   const latestDate = dateLastTraining.isAfter(dateLastTrackEmail)
+  //     ? dateLastTraining.format("DD-MMM-YYYY | hh:mm A")
+  //     : dateLastTrackEmail
+  //     ? dateLastTrackEmail.format("DD-MMM-YYYY | hh:mm A")
+  //     : "NA";
 
+  //   userTrackingData[userId] = {
+  //     first_email_sent: dateFirstEmailSent,
+  //     last_track_email: dateLastTrackEmail ? dateLastTrackEmail.toDate() : null,
+  //     last_training_incompletion: dateLastTraining.toDate(),
+  //     latest_date: latestDate === "01-Jan-1970 | 00:00 AM" ? "NA" : latestDate,
+  //     bounced: emailInfo ? (emailInfo.status === 2 ? "Yes" : "No") : "No",
+  //   };
+  // });
+
+  // Final Mapping
+const userTrackingData = {};
+ids.forEach((userId) => {
+  const role = userIds[userId]; // e.g. "Investigator-Blinded"
+  const rolePdfId = defaultPdfRole?.[role]; // may be undefined
+
+  if (!rolePdfId) {
+    // Role not mapped in defaultPdfRole
+    console.warn(`No PDF mapping found for role ${role} (user_id: ${userId})`);
     userTrackingData[userId] = {
-      first_email_sent: dateFirstEmailSent,
-      last_track_email: dateLastTrackEmail ? dateLastTrackEmail.toDate() : null,
-      last_training_incompletion: dateLastTraining.toDate(),
-      latest_date: latestDate === "01-Jan-1970 | 00:00 AM" ? "NA" : latestDate,
-      bounced: emailInfo ? (emailInfo.status === 2 ? "Yes" : "No") : "No",
+      first_email_sent: null,
+      last_track_email: null,
+      last_training_incompletion: null,
+      latest_date: "NA",
+      bounced: "No",
     };
-  });
+    return; // skip to next user
+  }
+
+  const emailInfo = emailData[rolePdfId]?.[userId] || null;
+
+  const dateFirstEmailSent = emailInfo?.first_email_sent || null;
+  const dateLastTrackEmail = emailInfo?.last_track_email
+    ? dayjs(emailInfo.last_track_email)
+    : null;
+
+  const trainingInfo = trainingByUser[userId] || null;
+  const dateLastTraining = trainingInfo
+    ? dayjs(trainingInfo.updated_at)
+    : dayjs("1970-01-01 00:00:00");
+
+  const latestDate = dateLastTraining.isAfter(dateLastTrackEmail)
+    ? dateLastTraining.format("DD-MMM-YYYY | hh:mm A")
+    : dateLastTrackEmail
+    ? dateLastTrackEmail.format("DD-MMM-YYYY | hh:mm A")
+    : "NA";
+
+  userTrackingData[userId] = {
+    first_email_sent: dateFirstEmailSent,
+    last_track_email: dateLastTrackEmail ? dateLastTrackEmail.toDate() : null,
+    last_training_incompletion: dateLastTraining.toDate(),
+    latest_date: latestDate === "01-Jan-1970 | 00:00 AM" ? "NA" : latestDate,
+    bounced: emailInfo ? (emailInfo.status === 2 ? "Yes" : "No") : "No",
+  };
+});
+
 
   return userTrackingData;
 }
