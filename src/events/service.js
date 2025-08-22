@@ -89,6 +89,7 @@ export const getAllEvents = async (req, id = null) => {
 
 export const createOrUpdateEvent = async (data, id = null, userId) => {
   const isRegistered = data.is_registered === "Yes" || data.is_registered === 1;
+  
 
   const eventData = {
     heading: data.heading,
@@ -161,8 +162,16 @@ export const createOrUpdateEvent = async (data, id = null, userId) => {
 };
 
 export const deleteEvent = async (id) => {
+  const event = await prisma.one_source_events.findUnique({
+    where: { id: Number(id) },
+  });
+
+  if (!event) {
+    throw new Error("Event not found");
+  }
+
   return prisma.one_source_events.update({
-    where: { id: parseInt(id) },
+    where: { id: Number(id) },
     data: {
       deleted_at: new Date(),
     },
