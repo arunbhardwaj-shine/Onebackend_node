@@ -22,8 +22,8 @@ export const getClientMeta = async (req) => ({
   userAgent: req.headers["user-agent"],
 });
 
-export const sendResponse = (res, status, message, data = null) => {
-  res.status(status).json({ status, message, data });
+export const sendResponse = (res, status, message, data = null, extraKeys = {}) => {
+  res.status(status).json({ status, message, ...extraKeys, data });
 };
 
 export const sendPermotionResponse = (res, status,data = null) => {

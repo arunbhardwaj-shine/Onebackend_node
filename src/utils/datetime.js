@@ -1,3 +1,5 @@
+import dayjs from "dayjs";
+
 function formatDateTime(createdAt, options = {}) {
   if (!createdAt) return null;
 
@@ -22,13 +24,41 @@ function formatDateTime(createdAt, options = {}) {
 function getUploadedAt(createdAt) {
   const formatted = formatDateTime(createdAt);
   if (!formatted) return null;
-  return `${formatted.datePart.replace(/\//g, ".")} <span class='divide-line'>|</span> ${formatted.timePart}`;
+        // "modified_date": "Thu Oct 02 2025 14:30:00 GMT+0530",
+
+  return `${formatted.datePart.replace(/\//g, ".")} <span class='divide-line'>|</span> ${formatted.timePart} `;
 }
 
 function getFormattedDate(createdAt) {
+
   const formatted = formatDateTime(createdAt, { longMonth: true });
   if (!formatted) return "NA";
   return `${formatted.datePart} ${formatted.timePart}`;
 }
 
-export { formatDateTime, getUploadedAt, getFormattedDate };
+
+ function getEventDate(event) {
+  if (!event?.date) return "";
+
+  const startDate = dayjs(event.date);
+  if (!event?.end_date) {
+    return startDate.format("MMMM DD . YYYY");
+  }
+
+  const endDate = dayjs(event.end_date);
+
+  if (startDate.isSame(endDate, "day")) {
+    return startDate.format("MMMM DD . YYYY");
+  }
+
+  if (startDate.month() === endDate.month() && startDate.year() === endDate.year()) {
+    return `${startDate.format("MMMM DD")}-${endDate.format("DD . YYYY")}`;
+  }
+
+  if (startDate.year() === endDate.year()) {
+    return `${startDate.format("MMMM DD")}-${endDate.format("MMMM DD . YYYY")}`;
+  }
+
+  return `${startDate.format("MMMM DD . YYYY")} - ${endDate.format("MMMM DD . YYYY")}`;
+}
+export { formatDateTime, getUploadedAt, getFormattedDate, getEventDate };
