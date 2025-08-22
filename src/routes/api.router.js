@@ -1,5 +1,5 @@
 import express from "express";
-
+import { imageuploadaws} from "../utils/shared.js";
 import highlightRouter from "../highlights/router.js";
 import authRouter from "../auth/router.js";
 import expertOpinionRouter from "../expert-opinions/router.js";
@@ -8,7 +8,12 @@ import eventRouter from "../events/router.js";
 import promotionRouter from "../promotion-page-tracking/router.js";
 import rndRouter from "../rnd/router.js";
 import trackRouter from "../tracking/router.js";
-const router = express.Router({ mergeParams: false });
+import multer from "multer";
+
+const router = express.Router();
+const uploadMiddleware = multer().single('image');
+
+router.post("/upload-image",uploadMiddleware,imageuploadaws)
 router.use("/highlights", highlightRouter);
 router.use("/expert-opinions", expertOpinionRouter);
 router.use("/rnd", rndRouter);
