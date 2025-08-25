@@ -1,6 +1,10 @@
-import { asyncHandler, sendResponse } from "../utils/shared.js";
+import { sendResponse } from "../utils/shared.js";
 import * as analyticsService from "./service.js";
 import prisma from "../prisma/client.js";
+import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc.js";
+
+dayjs.extend(utc);
 
 export async function getIrtCount(req, res) {
   try {
@@ -160,8 +164,6 @@ export const trainingCompletion = async (req, res) => {
     const createdBy = req.params.created_by; // param name matches your route
     const sync = parseInt(req.query.sync || 0);
     const initial = parseInt(req.query.initial || 0);
-
-    console.log("Request:", { createdBy, sync, initial });
 
     if (sync === 1) {
       // Call cron function
