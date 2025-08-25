@@ -5,7 +5,7 @@ import EahadTracking from "../models/mongodb/EahadTracking.js";
 import { getIp, ignoreIds, validateTrackingBody } from "../utils/helper.js";
 import WfhTracking from "../models/mongodb/WfhTracking.js";
 import UserPromotionalPageActivity from "../models/mongodb/UserPromotionalPageActivity.js";
-import fetch from "node-fetch";
+import { getUserDetailsFromIp } from "../utils/shared.js";
 const require = createRequire(import.meta.url);
 const enLocale = require("i18n-iso-countries/langs/en.json");
 // Register English locale
@@ -33,11 +33,10 @@ export const createEhadTracking = async (body, ipAddress, userAgent) => {
   //   ? countries.getName(geo.country, "en", { select: "official" })
   //   : "Unknown";
 
-  const locationResult = await fetch(
-    `http://www.geoplugin.net/json.gp?ip=${ipAddress}&position=true`
-  );
-  const locationData = await locationResult.json();
 
+
+  const locationData = await getUserDetailsFromIp(ipAddress);
+  
   const data = {
     ip_address: ipAddress,
     country: locationData.geoplugin_countryName || "Unknown",
@@ -138,11 +137,9 @@ export const storeWFHDataService = async (req) => {
   if (validatedBody.userId && validatedBody.userId != 0) {
     data.user_id = parseInt(validatedBody.userId);
   }
-  const locationResult = await fetch(
-    `http://www.geoplugin.net/json.gp?ip=${ipAddress}&position=true`
-  );
-  const locationData = await locationResult.json();
-  console.log(locationData);
+
+  const locationData = await getUserDetailsFromIp(ipAddress);
+
   data.country = locationData.geoplugin_countryName || "Unknown";
   data.city = locationData.geoplugin_city || "Unknown";
   data.user_agent = req.headers["user-agent"];
@@ -190,13 +187,7 @@ export const storeUserPromotionalPageActivity = async (req, res) => {
   let existing = await UserPromotionalPageActivity.findOne({ session_id });
 
   if (!existing) {
-    // const location = geoip.lookup(ipAddress);
-    //   const countryName = location.country ? countries.getName(location.country, "en", { select: "official" }): "NA";
-
-    const locationResult = await fetch(
-      `http://www.geoplugin.net/json.gp?ip=${ipAddress}&position=true`
-    );
-    const locationData = await locationResult.json();
+    const locationData = await getUserDetailsFromIp(ipAddress);
 
     const data = {
       session_id,

@@ -142,7 +142,7 @@ function prepareTrackingData(req, userId, ipAddress) {
   };
 }
 
-
+//Shivam api's
 export const storeVistersDetails = asyncHandler (async (req, res) => {
     const result = await TrackingService.storeVisters(req);
     return sendPermotionResponse(res, result.status,result.data);

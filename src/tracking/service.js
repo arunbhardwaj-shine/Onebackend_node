@@ -2,7 +2,7 @@ import Tracking from "../models/mongodb/Tracking.js";
 import VideoTracking from "../models/mongodb/VideoTracking.js";
 import SymposiumTracking from "../models/mongodb/SymposiumTracking.js";
 import prisma from "../prisma/client.js";
-import { getIp } from "../utils/shared.js";
+import { getIp, getUserDetailsFromIp } from "../utils/shared.js";
 import Visiters from "../models/mongodb/Visiters.js";
 import { ignoreIds } from "../utils/helper.js";
 import EventRegistrationPageTracking from "../models/mongodb/EventRegistrationPageTracking.js";
@@ -74,7 +74,6 @@ export const videoTrackingRecords = async (userId) => {
 };
 
 export const getVideoTrackingById = async (id) => {
-  console.log("tracking",id)
   return await VideoTracking.findById(id);
 };
 
@@ -94,6 +93,8 @@ export const fetchSymposiumTracking = async (id) => {
   return await SymposiumTracking.findById(id);
 };
 
+
+//Shivam api's
 export const storeVisters = async (req) => {
   const ipAddress = getIp(req);
   const userAgent = req.headers["user-agent"];
@@ -115,10 +116,7 @@ export const storeVisters = async (req) => {
 
   // get location info
   // const currentUserInfo = geoip.lookup(ipAddress);
-    const locationResult = await fetch(
-    `http://www.geoplugin.net/json.gp?ip=${ipAddress}&position=true`
-  );
-  const locationData = await locationResult.json();
+  const locationData = await getUserDetailsFromIp(ipAddress);
   if (!locationData) {
     return {
       status: 200,
@@ -216,10 +214,7 @@ export const storeEventRegistrationPageVisitorsData = async (req) => {
     }
 
     if (!existing) {
-        const locationResult = await fetch(
-         `http://www.geoplugin.net/json.gp?ip=${ip}&position=true`
-       );
-      const locationData = await locationResult.json();
+       const locationData = await getUserDetailsFromIp(ipAddress);
 
       const data = {
         user_id: req.body.user_id || 0,
