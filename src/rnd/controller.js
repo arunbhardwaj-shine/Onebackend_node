@@ -161,7 +161,7 @@ export const getAllIrtCount = async (req, res) => {
 
 export const trainingCompletion = async (req, res) => {
   try {
-    const createdBy = req.params.created_by; // param name matches your route
+    const createdBy = req.params.created_by; 
     const sync = parseInt(req.query.sync || 0);
     const initial = parseInt(req.query.initial || 0);
 

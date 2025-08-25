@@ -61,4 +61,24 @@ function getFormattedDate(createdAt) {
 
   return `${startDate.format("MMMM DD . YYYY")} - ${endDate.format("MMMM DD . YYYY")}`;
 }
-export { formatDateTime, getUploadedAt, getFormattedDate, getEventDate };
+
+function formatUTC(date) {
+  if (!date) return "NA"; // if null, undefined, empty string
+
+  date = new Date(date);
+  if (isNaN(date.getTime())) return "NA"; // invalid date
+
+  const year = date.getUTCFullYear();
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const month = monthNames[date.getUTCMonth()];
+  const day = String(date.getUTCDate()).padStart(2, '0');
+
+  let hours = date.getUTCHours(); // 0–23
+  const minutes = String(date.getUTCMinutes()).padStart(2, '0');
+  const ampm = hours >= 12 ? "PM" : "AM";
+
+  return `${day}-${month}-${year} | ${String(hours).padStart(2, "0")}:${minutes} ${ampm}`;
+}
+
+export { formatDateTime, getUploadedAt, getFormattedDate, getEventDate,formatUTC };
