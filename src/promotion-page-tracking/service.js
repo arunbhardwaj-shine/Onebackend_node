@@ -5,7 +5,6 @@ import EahadTracking from "../models/mongodb/EahadTracking.js";
 import { getIp, ignoreIds, validateTrackingBody } from "../utils/helper.js";
 import WfhTracking from "../models/mongodb/WfhTracking.js";
 import UserPromotionalPageActivity from "../models/mongodb/UserPromotionalPageActivity.js";
-import fetch from "node-fetch";
 import { getUserDetailsFromIp } from "../utils/shared.js";
 const require = createRequire(import.meta.url);
 const enLocale = require("i18n-iso-countries/langs/en.json");
