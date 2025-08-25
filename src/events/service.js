@@ -54,45 +54,7 @@ const processEvent = async (event) => {
   };
 };
 
-const updateUserActivity = async (userId, requestedStatus) => {
-  const currentTime = new Date();
-  const userActivity = await prisma.one_source_user_activity.findFirst({
-    where: { user_id: userId },
-  });
 
-  const data = {
-    status: requestedStatus,
-    last_update: currentTime,
-    ...(requestedStatus === "0" ? { logout_time: currentTime } : {}),
-  };
-
-  if (userActivity) {
-    await prisma.one_source_user_activity.update({
-      where: { id: userActivity.id },
-      data,
-    });
-  } else {
-    await prisma.one_source_user_activity.create({
-      data: { user_id: userId, ...data },
-    });
-  }
-};
-
-const getEventStatusFlag = (event) => {
-  const eventStartTime = dayjs(event.start_time, "HH:mm:ss").unix();
-  const eventEndTime = dayjs(event.end_time, "HH:mm:ss").unix();
-  let currentTime = dayjs().unix();
-
-  if ([384, 383].includes(event.real_event_id)) {
-    currentTime = dayjs().subtract(5, "hour").unix();
-  }
-
-  return eventStartTime > currentTime && eventEndTime > currentTime
-    ? 1
-    : currentTime > eventStartTime && eventEndTime > currentTime
-    ? 2
-    : 0;
-};
 
 export const getAllEvents = async (req, id = null) => {
   const search = req.query.q || "";
@@ -126,111 +88,92 @@ export const getAllEvents = async (req, id = null) => {
 };
 
 export const createOrUpdateEvent = async (data, id = null, userId) => {
-  return await prisma.$transaction(async (tx) => {
-    let event;
+  const isRegistered = data.is_registered === "Yes" || data.is_registered === 1;
+  
 
-    const eventDate = new Date(data.date); // e.g., 2025-09-20
+  const eventData = {
+    heading: data.heading,
+    article: data.article || "",
+    date: new Date(data.date),
+    end_date: new Date(data.event_end_date),
+    timezone: data.timezone,
+    start_time: new Date(`${data.date}T${data.start_time}:00Z`),
+    end_time: new Date(`${data.date}T${data.end_time}:00Z`),
+    address: data.address,
+    image_url: data.image_url,
+    is_registered: isRegistered ? 1 : 0,
+    link: isRegistered ? data.link || "" : "",
+    user_id: userId,
+  };
 
-    // Combine date with time
-    const startTimeISO = new Date(
-      `${eventDate.toISOString().split("T")[0]}T${data.start_time}:00Z`
-    );
-    const endTimeISO = new Date(
-      `${eventDate.toISOString().split("T")[0]}T${data.end_time}:00Z`
-    );
-
-    if (id) {
-      event = await one_source_events.findUnique({
-        where: { id: parseInt(id) },
-      });
-      if (!event) throw new Error("Event not found");
-
-      event = await one_source_events.update({
-        where: { id: parseInt(id) },
-        data: {
-          heading: data.heading,
-          article: data.article || "",
-          date: new Date(data.date),
-          end_date: new Date(data.event_end_date),
-          timezone: data.timezone,
-          start_time: startTimeISO,
-          end_time: endTimeISO,
-          address: data.address,
-          image_url: data.image_url,
-          is_registered: data.is_registered === "Yes" ? 1 : data.is_registered === 1 ? 1 : 0,
-          link: data.is_registered === "Yes" || data.is_registered === 1 ? data.link || "" : "",
-          user_id: userId,
-        },
-      });
-    } else {
-      event = await tx.one_source_events.create({
-        data: {
-          heading: data.heading,
-          article: data.article || "",
-          date: new Date(data.date),
-          end_date: new Date(data.event_end_date),
-          timezone: data.timezone,
-          start_time: startTimeISO,
-          end_time: endTimeISO,
-          address: data.address,
-          image_url: data.image_url,
-          is_registered: data.is_registered === "Yes" ? 1 : data.is_registered === 1 ? 1 : 0,
-          link: data.is_registered === "Yes" || data.is_registered === 1 ? data.link || "" : "",
-          user_id: userId,
-        },
-      });
-    }
-
-    const incomingMaterialIds = [];
-
-    if (data.event_material?.length) {
-      for (const material of data.event_material) {
-        let eventMaterial;
-
-        if (material.id) {
-          eventMaterial = await tx.one_source_event_materials.findFirst({
-            where: { id: material.id, event_id: event.id },
-          });
-        }
-
-        if (eventMaterial) {
-          eventMaterial = await tx.one_source_event_materials.update({
-            where: { id: material.id },
-            data: {
-              file_type: material.file_type,
-              title: material.title,
-              event_url: material.event_url,
-              description: material.description || null,
-            },
-          });
-        } else {
-          eventMaterial = await tx.one_source_event_materials.create({
-            data: {
-              event_id: event.id,
-              file_type: material.file_type,
-              title: material.title,
-              event_url: material.event_url,
-              description: material.description || null,
-            },
-          });
-        }
-
-        incomingMaterialIds.push(eventMaterial.id);
-      }
-
-      await tx.one_source_event_materials.deleteMany({
-        where: {
-          event_id: event.id,
-          id: { notIn: incomingMaterialIds },
-        },
-      });
-    }
-
-    const eventWithMaterials = await one_source_events.findUnique({
-      where: { id: event.id },
-      include: { eventMaterial: true },
+  const updatedEvent = await prisma.$transaction(async (tx) => {
+    const event = await tx.one_source_events.upsert({
+      where: { id: parseInt(id) || -1 },
+      update: eventData,
+      create: eventData,
     });
 
-    return eventWithMaterials;
+    if (data.event_material?.length) {
+      const materialPromises = data.event_material.map((material) =>
+        tx.one_source_event_materials.upsert({
+          where: { id: material.id || -1 },
+          update: {
+            file_type: material.file_type,
+            title: material.title,
+            event_url: material.event_url,
+            description: material.description || null,
+          },
+          create: {
+            event_id: event.id,
+            file_type: material.file_type,
+            title: material.title,
+            event_url: material.event_url,
+            description: material.description || null,
+          },
+        })
+      );
+
+      const updatedMaterials = await Promise.all(materialPromises);
+      const updatedMaterialIds = updatedMaterials.map((m) => m.id);
+
+      await tx.one_source_event_materials.updateMany({
+        where: {
+          event_id: event.id,
+          id: { notIn: updatedMaterialIds },
+          deleted_at: null,
+        },
+        data: {
+          deleted_at: new Date(),
+        },
+      });
+    }
+    
+    return tx.one_source_events.findUnique({
+      where: { id: event.id },
+      include: {
+        one_source_event_materials: {
+          where: { deleted_at: null },
+        },
+      },
+    });
+  });
+
+  return updatedEvent;
+};
+
+export const deleteEvent = async (id) => {
+  const event = await prisma.one_source_events.findUnique({
+    where: { id: Number(id) },
+  });
+
+  if (!event) {
+    throw new Error("Event not found");
+  }
+
+  return prisma.one_source_events.update({
+    where: { id: Number(id) },
+    data: {
+      deleted_at: new Date(),
+    },
   });
 };

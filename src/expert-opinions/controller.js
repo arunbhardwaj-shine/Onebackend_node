@@ -1,47 +1,44 @@
 import * as videoService from "./service.js";
-import { asyncHandler, validateFields, sendResponse } from "../utils/shared.js";
+import { asyncHandler, sendResponse } from "../utils/shared.js";
+import { validationResult } from "express-validator";
 
-// List videos for authenticated user (videoIndex)
+// List videos for authenticated user
 export const videoIndex = asyncHandler(async (req, res) => {
-    const userId = req.user.id;
-    const videos = await videoService.getVideosWithRatings(userId);
-
-    if (!videos.length) {
-        return sendResponse(res, 200, 'No videos found', []);
-    }
-
-    return sendResponse(res, 200, 'Listing of all videos', videos);
+  const videos = await videoService.getVideosWithRatings(req.user.id);
+  return sendResponse(res, 200, videos.length ? "Listing of all videos" : "No videos found", videos);
 });
 
 // Get Expert Opinions
 export const getExpertOpinions = asyncHandler(async (req, res) => {
-    const { id } = req.params;
-
-    if (id) {
-        const post = await videoService.getVideoById(id);
-        if (!post) return sendResponse(res, 404, 'Post not found');
-        return sendResponse(res, 200, 'Post retrieved', post);
-    }
-
-    const { videos, pagination } = await videoService.getExpertOpinionsList(req);
-    return sendResponse(res, 200, 'Expert opinions retrieved', { videos, pagination });
+  const { id } = req.params;
+  if (id) {
+    const post = await videoService.getVideoById(id);
+    return post ? sendResponse(res, 200, "Post retrieved", post) : sendResponse(res, 404, "Post not found");
+  }
+  const { videos, pagination } = await videoService.getExpertOpinionsList(req);
+  return sendResponse(res, 200, "Expert opinions retrieved", { videos, pagination });
 });
 
 // Create or Update Expert Opinion
 export const createUpdateExpertOpinion = asyncHandler(async (req, res) => {
-    const { id } = req.params;
-    const result = await videoService.createOrUpdateExpertOpinion(id, req.body, req.user?.id);
-    return sendResponse(
-        res,
-        id ? 200 : 201,
-        id ? 'Video updated successfully' : 'Video created successfully',
-        result
-    );
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return sendResponse(res, 422, "Validation errors", errors.array());
+
+  const { body, params, user } = req;
+  const id = params.id || null;
+  const userId = 18207;
+
+  try {
+    const video = await videoService.createOrUpdateExpertOpinion(body, id, userId);
+    return sendResponse(res, id ? 200 : 201, `Video ${id ? "updated" : "created"} successfully`, video);
+  } catch (error) {
+    const status = error.message === "Video not found" ? 404 : 500;
+    return sendResponse(res, status, error.message === "Video not found" ? "Video not found" : "Server Error", { error: error.message });
+  }
 });
 
 // Delete Expert Opinion
 export const destroyExpertOpinion = asyncHandler(async (req, res) => {
-    const { id } = req.params;
-    await videoService.deleteExpertOpinion(id);
-    return sendResponse(res, 200, 'Video deleted successfully');
+  await videoService.deleteExpertOpinion(req.params.id);
+  return sendResponse(res, 200, "Video deleted successfully");
 });
