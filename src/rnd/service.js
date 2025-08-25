@@ -2,7 +2,7 @@ import prisma from "../prisma/client.js";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc.js";
 import timezone from "dayjs/plugin/timezone.js";
-import {formatUTC } from "../utils/datetime.js";
+import { formatUTC } from "../utils/datetime.js";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -11,6 +11,29 @@ let defaultPdfRole = {
   "Site User-Blinded": 3968,
   "Site unblinded pharmacist": 3970,
   "Investigator-Blinded": 4521,
+};
+
+// static images (like Laravel public properties)
+const certificateImages = {
+  2147501188:
+    "https://onesourcedoc.s3.eu-west-1.amazonaws.com/images/1688648424_64a6bae85cb59.png",
+  298217:
+    "https://docintel.app/img/octa/e-templates/motivate/motivate-cetificate.png",
+};
+
+const articleImages = {
+  2147501188: {
+    pdf: "https://docintel.s3-eu-west-1.amazonaws.com/cover/OctapharmaTrials/octa_r_d_pdf.png",
+    book: "https://docintel.s3-eu-west-1.amazonaws.com/cover/OctapharmaTrials/octa_r_d_ebook.png",
+    video:
+      "https://onesourcedoc.s3.eu-west-1.amazonaws.com/images/1688451931_64a3bb5b7e95e.png",
+  },
+  298217: {
+    pdf: "https://docintel.s3.eu-west-1.amazonaws.com/cover/MOTIVATE-study/Article_cover1.png",
+    book: "https://docintel.s3-eu-west-1.amazonaws.com/cover/MOTIVATE-study/Book_cover1.png",
+    video:
+      "https://docintel.s3-eu-west-1.amazonaws.com/cover/MOTIVATE-study/Video_cover1.png",
+  },
 };
 
 export async function calculateIrtCounts(createdBy, includeUserType = true) {
@@ -138,7 +161,6 @@ export async function calculateIrtCounts(createdBy, includeUserType = true) {
   return categoryCounts;
 }
 
-
 export async function trainingCompletionCron(createdBy) {
   const pdfData = await fetchPdfData(createdBy);
   const users = await fetchUsersDetails(createdBy);
@@ -247,7 +269,7 @@ export async function trainingCompletionCron(createdBy) {
     user.certificateIssuedDate = formatUTC(certificateIssuedDate);
 
     user.originalDate = tracks[0]?.created ? tracks[0]?.created : "";
-   
+
     user.last_activity = formatUTC(tracks[0]?.created);
     user.date_first_email_sent = dateFirstEmailSent ? dateFirstEmailSent : "NA";
     user.date_last_email_sent = dateLastEmailSent ? dateLastEmailSent : "NA";
@@ -285,6 +307,137 @@ export async function trainingCompletionCron(createdBy) {
   }
 
   return users;
+}
+
+export async function getTrainingCompletion(
+  userId,
+  createdBy,
+  trainingStatusCode
+) {
+  let certificates = [];
+
+  // 🔹 Case: Certificate fetch (if training_status_code == 2)
+  if (trainingStatusCode == 2) {
+    const pdfData = await fetchPdfData(createdBy);
+    if (!pdfData || !pdfData.pdfIds || pdfData.pdfIds.length === 0) {
+      throw new Error("No PDF data found");
+    }
+
+    certificates = await prisma.certificate.findMany({
+      where: { user_id: userId, pdfId: { in: pdfData.pdfIds } },
+      select: { pdf_link: true, pdfId: true, createdAt: true },
+    });
+
+    const pdfMappingFlipped = Object.fromEntries(
+      Object.entries(pdfData.pdfMapping).map(([k, v]) => [v, k])
+    );
+
+    certificates = certificates.map((c) => ({
+      ...c,
+      type: "Certificate",
+      training_type: pdfMappingFlipped[c.pdfId] || "Unknown",
+      certificateImage: certificateImages[createdBy] || null,
+      date: c.createdAt,
+    }));
+  }
+
+  // 1️⃣ Get PDF IDs for this user
+  const userPdfRecords = await prisma.user_pdfs.findMany({
+    where: { user_id: userId },
+    select: { pdf_id: true },
+  });
+
+  const userPdfIds = userPdfRecords.map((r) => r.pdf_id);
+
+  // 2️⃣ Get PDFs filtered by userPdfIds and createdBy
+  const pdfData = await prisma.pdfs.findMany({
+    where: {
+      id: { in: userPdfIds },
+      reader_mandatory: 1,
+      delete_status: 0,
+      draft: false,
+      OR: [
+        { uploaded_by: createdBy },
+        { pharma_id: { contains: createdBy.toString() } },
+        { publisher_id: createdBy },
+      ],
+    },
+    select: {
+      id: true,
+      title: true,
+      pdf_sub_title: true,
+      pdf_thumb: true,
+      file_type: true,
+    },
+  });
+
+  const pdfDataWithTracker = [];
+  for (const pdfItem of pdfData) {
+    const pdfId = pdfItem.id;
+
+    if (pdfItem.file_type === "video") {
+      const pdfRtr = await prisma.pdf_rtrs.findFirst({
+        where: { pdf_id: pdfId },
+        select: { maxtotaltime: true },
+      });
+
+      const videoTrack = await prisma.video_track.findFirst({
+        where: { pdf_id: pdfId, user_id: userId },
+        orderBy: { created: "desc" },
+        select: { max_time: true, created: true },
+      });
+
+      const maxTime = pdfRtr ? pdfRtr.maxtotaltime : 0;
+      const date = certificates[0]?.date || videoTrack?.created || "";
+
+      const hours = Math.floor(maxTime / 3600);
+      const minutes = Math.floor((maxTime % 3600) / 60);
+      const seconds = maxTime % 60;
+      const timeFormatted = `${hours.toString().padStart(2, "0")}:${minutes
+        .toString()
+        .padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
+
+      pdfDataWithTracker.push({
+        id: pdfId,
+        title: pdfItem.title,
+        pdf_sub_title: pdfItem.pdf_sub_title,
+        pdf_thumb: pdfItem.pdf_thumb,
+        max_time: timeFormatted,
+        file_type: pdfItem.file_type,
+        training_status_code: trainingStatusCode,
+        date,
+        article_image: articleImages[createdBy]?.video || null,
+      });
+    } else if (pdfItem.file_type === "pdf") {
+      const pdfTracking = await prisma.pdf_tracker.findFirst({
+        where: { user_id: userId, pdf_id: pdfId },
+        orderBy: { starttime: "desc" },
+        select: { starttime: true },
+      });
+
+      const totalPages = await prisma.pdf_rtrs.aggregate({
+        where: { pdf_id: pdfId },
+        _max: { page: true },
+      });
+
+      pdfDataWithTracker.push({
+        id: pdfId,
+        title: pdfItem.title,
+        pdf_sub_title: pdfItem.pdf_sub_title,
+        pdf_thumb: pdfItem.pdf_thumb,
+        total_pages: totalPages._max.page || 0,
+        file_type: pdfItem.file_type,
+        training_status_code: trainingStatusCode,
+        date: pdfTracking?.starttime || "",
+        article_image: articleImages[createdBy]?.pdf || null,
+      });
+    }
+  }
+
+  return {
+    data: pdfDataWithTracker,
+    certificate: certificates || [],
+  };
 }
 
 export const getSiteRegistrationData = async (createdBy, sort) => {
