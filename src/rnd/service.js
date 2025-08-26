@@ -13,7 +13,6 @@ let defaultPdfRole = {
   "Investigator-Blinded": 4521,
 };
 
-// static images (like Laravel public properties)
 const certificateImages = {
   2147501188:
     "https://onesourcedoc.s3.eu-west-1.amazonaws.com/images/1688648424_64a6bae85cb59.png",
@@ -267,14 +266,14 @@ export async function trainingCompletionCron(createdBy) {
 
     // user.certificateIssuedDate = formatUTC(certificateIssuedDate, "yyyy-MM-dd HH:mm:ss");
     user.certificateIssuedDate = formatUTC(certificateIssuedDate);
-
-    user.originalDate = tracks[0]?.created ? tracks[0]?.created : "";
-
+    user.originalDate = tracks[0]?.created
+      ? formatDateUTC(tracks[0]?.created)
+      : "";
     user.last_activity = formatUTC(tracks[0]?.created);
     user.date_first_email_sent = dateFirstEmailSent ? dateFirstEmailSent : "NA";
     user.date_last_email_sent = dateLastEmailSent ? dateLastEmailSent : "NA";
 
-    // console.log(dateFirstEmailSent,'dateFirstEmailSent')
+    console.log(dateFirstEmailSent, "dateFirstEmailSent");
 
     user.bounced = bounced;
     user.reminders_sent = userCount;
@@ -388,7 +387,8 @@ export async function getTrainingCompletion(
       });
 
       const maxTime = pdfRtr ? pdfRtr.maxtotaltime : 0;
-      const date = certificates[0]?.date || videoTrack?.created || "";
+      const date =
+        formatIsoToCustom(certificates[0]?.date || videoTrack?.created) || "";
 
       const hours = Math.floor(maxTime / 3600);
       const minutes = Math.floor((maxTime % 3600) / 60);
@@ -1011,7 +1011,6 @@ async function fetchUserVideoTracks(pdfIds, userIds) {
   return userTracksMapping;
 }
 
-//  Fetch Trial Sites
 export async function fetchTrialSites(createdBy) {
   const allSites = await prisma.trial_site.findMany({
     select: {
@@ -1034,8 +1033,6 @@ export async function fetchTrialSites(createdBy) {
 
   return TrackingMapping;
 }
-
-//  Fetch Certificates
 
 async function fetchCertificates(pdfIds, userIds) {
   const rows = await prisma.certificate.findMany({
@@ -1064,7 +1061,6 @@ async function fetchCertificates(pdfIds, userIds) {
   return certificates;
 }
 
-//  Fetch Email Tracking Data
 export async function fetchEmailTrackingData(pdfList, userIds, defaultPdfRole) {
   const ids = Object.keys(userIds).map((id) => Number(id));
 
@@ -1235,3 +1231,55 @@ export const fetchUsersDetails = async (createdBy) => {
 
   return mergedProfiles;
 };
+
+function formatDateUTC(date) {
+  if (!date) return "";
+  const d = new Date(date);
+
+  const year = d.getUTCFullYear();
+  const month = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+
+  const hours = String(d.getUTCHours()).padStart(2, "0");
+  const minutes = String(d.getUTCMinutes()).padStart(2, "0");
+  const seconds = String(d.getUTCSeconds()).padStart(2, "0");
+
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+}
+
+function formatIsoToCustom(dateIso) {
+  if (!dateIso) return "NA";
+
+  const dateObj = new Date(dateIso);
+
+  if (isNaN(dateObj)) return "NA";
+
+  const day = String(dateObj.getDate()).padStart(2, "0");
+
+  const monthNames = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
+  const month = monthNames[dateObj.getMonth()];
+
+  const year = dateObj.getFullYear();
+
+  let hours = dateObj.getHours();
+  const minutes = String(dateObj.getMinutes()).padStart(2, "0");
+  const ampm = hours >= 12 ? "PM" : "AM";
+
+  hours = hours % 12 || 12;
+  const hourStr = String(hours).padStart(2, "0");
+
+  return `${day}-${month}-${year} | ${hourStr}:${minutes} ${ampm}`;
+}

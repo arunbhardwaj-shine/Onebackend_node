@@ -59,10 +59,8 @@ export const trainingCompletion = async (req, res) => {
     const initial = parseInt(req.query.initial || 0);
 
     if (sync === 1) {
-      // Call cron function
       const data = await analyticsService.trainingCompletionCron(createdBy);
 
-      // Fetch last updated row
       const query = await prisma.cis_graph_data.findFirst({
         where: {
           graph_name: "training_completion_v2",
@@ -85,7 +83,6 @@ export const trainingCompletion = async (req, res) => {
       );
     }
 
-    // ✅ Always await Prisma call
     const record = await prisma.cis_graph_data.findFirst({
       where: {
         graph_name: "training_completion_v2",
