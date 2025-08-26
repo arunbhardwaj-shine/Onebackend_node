@@ -148,6 +148,29 @@ export const trainingCompletion = async (req, res) => {
   }
 };
 
+export const trainingCompletionCronController = async (req, res) => {
+  try {
+    const createdBy = req.params.created_by;
+
+    const data = await analyticsService.trainingCompletionCron(createdBy);
+
+    return sendResponse(
+      res,
+      200,
+      "Training completion cron executed successfully.",
+      data
+    );
+  } catch (error) {
+    console.error("Error executing training completion cron:", error);
+    return sendResponse(
+      res,
+      500,
+      "An error occurred while executing training completion cron.",
+      []
+    );
+  }
+};
+
 export async function trainingCompletionDown(req, res) {
   try {
     const userId = 2147537995;
