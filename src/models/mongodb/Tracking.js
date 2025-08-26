@@ -1,6 +1,5 @@
 // models/Tracking.js
 import mongoose from "mongoose";
-
 const trackingSchema = new mongoose.Schema(
   {
     user_id: {
@@ -38,7 +37,7 @@ const trackingSchema = new mongoose.Schema(
     // },
   },
   {
-    databaseName: "onesource",
+   databaseName: "onesource",
     collection: "one_source_tracking",
     timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
     toJSON: { virtuals: true },

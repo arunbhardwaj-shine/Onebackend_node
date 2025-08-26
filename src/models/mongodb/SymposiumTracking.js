@@ -1,6 +1,4 @@
-// models/Tracking.js
 import mongoose from "mongoose";
-
 const symposiumTrackingSchema = new mongoose.Schema(
   {
     user_id: {
@@ -15,34 +13,40 @@ const symposiumTrackingSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
-    video_start_time: {
+    share_clicked: {
       type: String,
     },
-    video_end_time: {
+
+    material_viewed: {
       type: String,
     },
-    month: {
-      type: Number,
+    video_clicked: {
+      type: String,
     },
-    year: {
-      type: Number,
+    material_downloaded: {
+      type: String,
     },
+    material_added_to_library: {
+      type: String,
+    },
+
+    // month: {
+    //   type: Number,
+    // },
+    // year: {
+    //   type: Number,
+    // },
   },
   {
-     databaseName: "onesource",
-    collection: "onesource_symposium_tracking",
+    databaseName: "onesource",
+    collection: "one_source_symposium_tracking",
     timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
     toJSON: { virtuals: true },
     toObject: { virtuals: true },
-    versionKey: false
+    versionKey: false,
+    strict: false,
   }
 );
-
-// trackingSchema.methods.toJSON = function () {
-//   const obj = this.toObject();
-//   delete obj.deleted_at;
-//   return obj;
-// };
 
 symposiumTrackingSchema.virtual("formatted_created_at").get(function () {
   if (this.created_at) {
