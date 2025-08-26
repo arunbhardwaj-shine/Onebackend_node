@@ -221,6 +221,7 @@ export const storeOrUpdatePreviewVideoTrackingService = async (req) => {
 };
 
 export const makeLiveService = async (type, id) => {
+  const numericId = Number(id);
   let column = "live_status";
   let model;
   let limit;
@@ -256,7 +257,7 @@ export const makeLiveService = async (type, id) => {
   }
 
   const item = await model.findUnique({
-    where: { id: Number(id) },
+    where: { id: numericId },
   });
 
   if (!item) {
@@ -273,7 +274,7 @@ export const makeLiveService = async (type, id) => {
 
   if (item[column] === 0 && (limit === null || currentLiveCount < limit)) {
     await model.update({
-      where: { id: Number(id) },
+      where: { id: numericId },
       data: { [column]: 1 },
     });
 
@@ -286,7 +287,7 @@ export const makeLiveService = async (type, id) => {
 
   if (item[column] === 1) {
     await model.update({
-      where: { id: Number(id) },
+      where: { id: numericId },
       data: { [column]: 0 },
     });
 
@@ -306,6 +307,8 @@ export const makeLiveService = async (type, id) => {
 
 export const swapPositionsService = async (type, drag_item, drop_item) => {
   let model;
+  const dragId = Number(drag_item); 
+  const dropId = Number(drop_item); 
   switch (type) {
     case "highlight":
       model = prisma.Highlight;
@@ -330,8 +333,8 @@ export const swapPositionsService = async (type, drag_item, drop_item) => {
       };
   }
 
-  const drag = await model.findUnique({ where: { id: Number(drag_item) } });
-  const drop = await model.findUnique({ where: { id: Number(drop_item) } });
+  const drag = await model.findUnique({ where: { id: dragId } });
+  const drop = await model.findUnique({ where: { id: dropId } });
   if (!drag || !drop) {
     return {
       status: 404,
@@ -343,12 +346,12 @@ export const swapPositionsService = async (type, drag_item, drop_item) => {
   const tempPosition = drag.position;
 
   await model.update({
-    where: { id: Number(drag_item) },
+    where: { id: dragId },
     data: { position: drop.position },
   });
 
   await model.update({
-    where: { id: Number(drop_item) },
+    where: { id: dropId },
     data: { position: tempPosition },
   });
 
