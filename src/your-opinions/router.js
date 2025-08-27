@@ -8,4 +8,5 @@ router.get("/get-your-opinions{/:id}", asyncHandler(yourOpinionController.getYou
 router.post("/create-update-your-opinion{/:id}",validateQuestion, asyncHandler(yourOpinionController.createUpdateYourOpinion)).put("/create-update-your-opinion{/:id}",validateQuestion, asyncHandler(yourOpinionController.createUpdateYourOpinion));;
 router.delete("/delete-your-opinion{/:id}", asyncHandler(yourOpinionController.deleteYourOpinion));
 router.get("/filters", asyncHandler(yourOpinionController.filters));
+router.post("/total-hcp", asyncHandler(yourOpinionController.totalHcp));
 export default router;
