@@ -137,8 +137,8 @@ src/
 ## **📦 Installation**
 ```bash
 # Clone the repo
-git clone [<repo-url>](https://github.com/hackmack4772/onesource_backend.git)
-cd OnesourceBackend
+git clone https://github.com/hackmack4772/onesource_backend.git
+cd onesource_backend
 
 # Install dependencies
 npm install
