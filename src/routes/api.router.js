@@ -17,7 +17,7 @@ router.post("/upload-image",uploadMiddleware,imageuploadaws)
 router.use("/highlights", highlightRouter);
 router.use("/expert-opinions", expertOpinionRouter);
 router.use("/rnd", rndRouter);
-// router.use("/your-opinions", yourOpinionRouter);
+router.use("/your-opinions", yourOpinionRouter);
 router.use("/events", eventRouter);
 router.use("/promotions", promotionRouter);
 router.use("/auth", authRouter);

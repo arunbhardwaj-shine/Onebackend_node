@@ -1207,33 +1207,34 @@ model link_stats_chart_labels {
   tags       String @mysql.Text
   chart_tags String @mysql.Text
 }
+
 model one_source_events {
-  id              BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
-  user_id         BigInt
-  heading         String    @default(dbgenerated("()")) @mysql.VarChar(512)
-  article         String    @mysql.LongText
-  date            DateTime  @mysql.Date
-  end_date        DateTime? @mysql.Date
-  streaming_url   String?   @mysql.Text
-  start_time      DateTime  @mysql.Time(0)
-  end_time        DateTime  @mysql.Time(0)
-  mode            Int       @default(0) @mysql.TinyInt
-  image_url       String
-  live_status     Int       @default(0) @mysql.TinyInt
-  link            String?
-  timezone        String    @mysql.VarChar(100)
-  address         String
-  deleted_at      DateTime? @mysql.Timestamp(0)
-  created_at      DateTime? @mysql.Timestamp(0)
-  updated_at      DateTime? @mysql.Timestamp(0)
-  is_registered   Int       @default(0) @mysql.TinyInt
-  real_event_id   Int       @default(0)
-  poster_url      String    @default(dbgenerated("()")) @mysql.VarChar(255)
-  position        Int       @default(0)
-  one_source_event_materials one_source_event_materials[]
+  id            BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  user_id       BigInt
+  heading       String    @default(dbgenerated("()")) @mysql.VarChar(512)
+  article       String    @mysql.LongText
+  date          DateTime  @mysql.Date
+  end_date      DateTime? @mysql.Date
+  streaming_url String?   @mysql.Text
+  start_time    DateTime  @mysql.Time(0)
+  end_time      DateTime  @mysql.Time(0)
+  mode          Int       @default(0) @mysql.TinyInt
+  image_url     String
+  live_status   Int       @default(0) @mysql.TinyInt
+  link          String?
+  timezone      String    @mysql.VarChar(100)
+  address       String
+  deleted_at    DateTime? @mysql.Timestamp(0)
+  created_at    DateTime? @mysql.Timestamp(0)
+  updated_at    DateTime? @mysql.Timestamp(0)
+  is_registered Int       @default(0) @mysql.TinyInt
+  real_event_id Int       @default(0)
+  poster_url    String    @default(dbgenerated("()")) @mysql.VarChar(255)
+  position      Int       @default(0)
 
   @@index([timezone], map: "one_source_events_timezone_fkey")
 }
+
 model list_timezones {
   id                    Int    @id @default(autoincrement())
   country               String @mysql.VarChar(100)
@@ -1531,10 +1532,12 @@ model one_source_answers {
   deleted_at           DateTime?            @mysql.Timestamp(0)
   created_at           DateTime?            @mysql.Timestamp(0)
   updated_at           DateTime?            @mysql.Timestamp(0)
+
   one_source_questions one_source_questions @relation(fields: [question_id], references: [id], onDelete: Cascade, map: "one_source_answers_ibfk_1")
 
   @@index([question_id], map: "one_source_answers_ibfk_1")
 }
+
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model one_source_event_logins {
@@ -1548,19 +1551,17 @@ model one_source_event_logins {
 }
 
 model one_source_event_materials {
-  id          BigInt   @id @default(autoincrement()) @mysql.UnsignedBigInt
+  id          BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
   event_id    BigInt
   title       String?
-  description String?  @mysql.LongText
+  description String?   @mysql.LongText
   event_url   String?
   file_type   String?
   deleted_at  DateTime? @mysql.Timestamp(0)
   created_at  DateTime? @mysql.Timestamp(0)
   updated_at  DateTime? @mysql.Timestamp(0)
-
-  // Add this line to define the relation back to the event
-  one_source_events one_source_events @relation(fields: [event_id], references: [id])
 }
+
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model one_source_event_online_graph {
   id                 Int      @id @default(autoincrement())
@@ -1615,9 +1616,12 @@ model one_source_questions {
   deleted_at              DateTime?                           @mysql.Timestamp(0)
   created_at              DateTime?                           @mysql.Timestamp(0)
   updated_at              DateTime?                           @mysql.Timestamp(0)
-  one_source_answers      one_source_answers[]
+
+  // Relations
+  options            one_source_answers[]
   one_source_user_answers one_source_user_answers[]
 }
+
 
 model one_source_ratings {
   id           BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt

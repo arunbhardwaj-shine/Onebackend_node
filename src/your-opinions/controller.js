@@ -1,5 +1,6 @@
 // highlights/controller.js
 import { asyncHandler, validateFields, sendResponse } from "../utils/shared.js";
+import { sendPermotionResponse } from "../utils/shared.js";
 import * as   yourOpinionService from "./service.js";
 
 export const getYourOpinions = asyncHandler(async (req, res) => {
@@ -13,4 +14,19 @@ export const getYourOpinions = asyncHandler(async (req, res) => {
 
   const { posts, pagination } = await yourOpinionService.getAllYourOpinions(req);
   return sendResponse(res, 200, "Your opinions retrieved", { posts, pagination });  
+});
+
+export const createUpdateYourOpinion = asyncHandler(async (req, res) => {
+  const questionResult = await yourOpinionService.createOrUpdateYourOpinion(req);
+  return sendPermotionResponse(res, questionResult.status, questionResult.data);
+});
+
+export const deleteYourOpinion = asyncHandler(async (req, res) => {
+  const questionResult = await yourOpinionService.destroyQuestion(req);
+  return sendPermotionResponse(res, questionResult.status, questionResult.data);
+});
+
+export const filters = asyncHandler(async (req, res) => {
+  const fillterResult = await yourOpinionService.getFilters(req);
+  return sendPermotionResponse(res, fillterResult.status, fillterResult.data);
 });

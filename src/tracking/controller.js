@@ -1,4 +1,10 @@
-import { asyncHandler, validateFields, sendResponse, sendPermotionResponse } from "../utils/shared.js";
+import {
+  asyncHandler,
+  validateFields,
+  sendResponse,
+  sendPermotionResponse,
+  validatePreviewFields,
+} from "../utils/shared.js";
 import * as TrackingService from "./service.js";
 import { getIp } from "../utils/shared.js";
 import {
@@ -6,6 +12,7 @@ import {
   getTimeNow,
   getIgnoreCondition,
 } from "../utils/helper.js";
+import { validationResult } from "express-validator";
 
 export const insertData = asyncHandler(async (req, res) => {
   const userId = 2147501106;
@@ -16,7 +23,7 @@ export const insertData = asyncHandler(async (req, res) => {
   }
 
   const data = prepareTrackingData(req, userId, ipAddress);
-  console.log("data", data);
+
   const insertedData = await TrackingService.insertTracking(data);
 
   const timelineData = await TrackingService.createTimelineData(
@@ -25,7 +32,7 @@ export const insertData = asyncHandler(async (req, res) => {
     req.body.timeline_action,
     insertedData.id
   );
-  console.log("timelineData", timelineData);
+
   sendResponse(res, 200, "tracking inserted successfully");
 });
 
@@ -126,6 +133,55 @@ export const checkUserActivity = asyncHandler(async (req, res) => {
   });
 });
 
+export const storeSymposiumTrackingData = asyncHandler(async (req, res) => {
+  const result = await TrackingService.storeSymposiumTrackingService(req);
+  return sendResponse(res, result.status, result.message, result.data);
+});
+
+export const storeOrUpdatePreviewVideoTracking = asyncHandler(
+  async (req, res) => {
+    const fieldsToValidate = {
+      id: req.body.id,
+      event_id: req.body.event_id,
+      video_start_time: req.body.video_start_time,
+      video_end_time: req.body.video_end_time,
+      action: req.body.action,
+      timeline_action: req.body.timeline_action,
+      device_type: req.body.device_type,
+    };
+
+    if (!validatePreviewFields(fieldsToValidate, res)) return;
+
+    const tracking =
+      await TrackingService.storeOrUpdatePreviewVideoTrackingService(req);
+
+    sendResponse(res, req.body.id ? 200 : 201, "Data inserted successfully", {
+      id: tracking._id,
+    });
+  }
+);
+
+export const makeLive = asyncHandler(async (req, res) => {
+  const { type, id } = req.params;
+  const result = await TrackingService.makeLiveService(type, id);
+  return res.json(result);
+});
+
+export const swapPositions = asyncHandler(async (req, res) => {
+  const { type } = req.params;
+  const { drag_item, drop_item } = req.body;
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return sendResponse(res, 422, "Validation errors", errors.mapped());
+  }
+  const result = await TrackingService.swapPositionsService(
+    type,
+    drag_item,
+    drop_item
+  );
+
+  return sendResponse(res, result.status, result.message, result.data);
+});
 
 function prepareTrackingData(req, userId, ipAddress) {
   const now = new Date();
@@ -143,31 +199,31 @@ function prepareTrackingData(req, userId, ipAddress) {
 }
 
 //Shivam api's
-export const storeVistersDetails = asyncHandler (async (req, res) => {
-    const result = await TrackingService.storeVisters(req);
-    return sendPermotionResponse(res, result.status,result.data);
-})
+export const storeVistersDetails = asyncHandler(async (req, res) => {
+  const result = await TrackingService.storeVisters(req);
+  return sendPermotionResponse(res, result.status, result.data);
+});
 
 export const storeTimelineActivity = asyncHandler(async (req, res) => {
   const result = await TrackingService.storeTimelineTracking(req);
-    return sendPermotionResponse(res, result.status,result.data);
-})
+  return sendPermotionResponse(res, result.status, result.data);
+});
 
-export const registartionPageVisitersTracking = asyncHandler(async (req, res) => {
-  const result = await TrackingService.storeEventRegistrationPageVisitorsData(req);
-    return sendPermotionResponse(res, result.status,result.data);
-})
+export const registartionPageVisitersTracking = asyncHandler(
+  async (req, res) => {
+    const result = await TrackingService.storeEventRegistrationPageVisitorsData(
+      req
+    );
+    return sendPermotionResponse(res, result.status, result.data);
+  }
+);
 
 export const linkTracking = asyncHandler(async (req, res) => {
   const result = await TrackingService.storeLinkTraking(req);
-    return sendPermotionResponse(res, result.status,result.data);
-})
+  return sendPermotionResponse(res, result.status, result.data);
+});
 
 export const deleteLinkTracking = asyncHandler(async (req, res) => {
   const result = await TrackingService.deleteTracking(req);
-    return sendPermotionResponse(res, result.status,result.data);
-})
-
-
-
-
+  return sendPermotionResponse(res, result.status, result.data);
+});
