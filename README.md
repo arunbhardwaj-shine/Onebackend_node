@@ -1,3 +1,14 @@
+
+# **Onesource Backend**
+
+A **scalable Node.js backend** designed for managing authentication, events, highlights, user opinions, and tracking.  
+Follows a **modular architecture** for better maintainability and scalability.
+
+---
+
+## **📂 Project Structure**
+
+```
 src/
 │
 ├── config/                  # Configuration files
@@ -38,7 +49,7 @@ src/
 │           └── WfhTracking.js
 │
 ├── features/                # Modular business logic
-│   ├── auth/                # Authentication module
+│   ├── auth/
 │   │   ├── auth.controller.js
 │   │   ├── auth.service.js
 │   │   ├── auth.router.js
@@ -90,3 +101,97 @@ src/
 │
 └── routes/                  # Combines feature routes
     └── index.js
+```
+
+---
+
+## **✅ Naming Conventions**
+- **Controllers** → `feature.controller.js` → Handles HTTP requests.
+- **Services** → `feature.service.js` → Business logic.
+- **Routers** → `feature.router.js` → Defines API endpoints.
+- **Validations** → `feature.validation.js` → Request validation schema.
+- **Models** → Relational: `singular.model.js`, MongoDB: `PascalCase.js`.
+
+---
+
+## **🚀 Features**
+✔ Authentication (JWT-based)  
+✔ Event Management  
+✔ Highlights & Symposiums  
+✔ Expert & User Opinions  
+✔ Tracking & Analytics (MongoDB)  
+✔ Promotion Page Tracking  
+✔ R&D Module  
+
+---
+
+## **🛠️ Tech Stack**
+- **Node.js** + **Express.js**
+- **Prisma ORM** (MySQL/PostgreSQL)
+- **MongoDB** (Mongoose models)
+- **AWS SDK** (for S3 uploads)
+- **Nodemon** (for development)
+
+---
+
+## **📦 Installation**
+```bash
+# Clone the repo
+git clone <repo-url>
+cd OnesourceBackend
+
+# Install dependencies
+npm install
+
+# Configure environment
+cp .env.example .env
+# Update database credentials, AWS keys, etc.
+```
+
+---
+
+## **▶️ Run the Project**
+```bash
+# Development
+npm run dev
+
+# Production
+npm start
+```
+
+---
+
+## **📡 API Setup**
+Combine feature routes in `routes/index.js`:
+```javascript
+const express = require('express');
+const router = express.Router();
+
+const authRouter = require('../features/auth/auth.router');
+const eventsRouter = require('../features/events/events.router');
+const trackingRouter = require('../features/tracking/tracking.router');
+
+router.use('/auth', authRouter);
+router.use('/events', eventsRouter);
+router.use('/tracking', trackingRouter);
+
+module.exports = router;
+```
+
+---
+
+## **📌 Best Practices**
+- Use **Service Layer** for all business logic.
+- Validate input using `validation.js` files.
+- Keep **controllers thin** (only handle requests/responses).
+- Avoid hardcoded strings; use constants/config.
+- Use **async/await** and centralized error handling.
+
+---
+
+## **✅ Future Enhancements**
+- Add **Swagger API Docs**
+- Implement caching with **Redis**
+- Add **CI/CD pipeline** for deployment
+
+---
