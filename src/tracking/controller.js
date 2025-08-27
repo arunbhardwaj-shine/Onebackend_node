@@ -11,6 +11,7 @@ import {
   checkIgnoreCondition,
   getTimeNow,
   getIgnoreCondition,
+  getPdfIds,
 } from "../utils/helper.js";
 import { validationResult } from "express-validator";
 
@@ -182,6 +183,7 @@ export const swapPositions = asyncHandler(async (req, res) => {
 
   return sendResponse(res, result.status, result.message, result.data);
 });
+
 
 function prepareTrackingData(req, userId, ipAddress) {
   const now = new Date();

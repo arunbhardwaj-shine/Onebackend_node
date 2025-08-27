@@ -307,8 +307,8 @@ export const makeLiveService = async (type, id) => {
 
 export const swapPositionsService = async (type, drag_item, drop_item) => {
   let model;
-  const dragId = Number(drag_item); 
-  const dropId = Number(drop_item); 
+  const dragId = Number(drag_item);
+  const dropId = Number(drop_item);
   switch (type) {
     case "highlight":
       model = prisma.Highlight;
@@ -367,6 +367,7 @@ export const swapPositionsService = async (type, drag_item, drop_item) => {
     },
   };
 };
+
 
 //Shivam api's
 export const storeVisters = async (req) => {

@@ -8,6 +8,7 @@ import eventRouter from "../events/router.js";
 import promotionRouter from "../promotion-page-tracking/router.js";
 import rndRouter from "../rnd/router.js";
 import trackRouter from "../tracking/router.js";
+import symposiumRouter from "../symposium-highlights/router.js";
 import multer from "multer";
 
 const router = express.Router();
@@ -22,6 +23,7 @@ router.use("/events", eventRouter);
 router.use("/promotions", promotionRouter);
 router.use("/auth", authRouter);
 router.use("/tracking", trackRouter);
+router.use("/symposium", symposiumRouter);
 
 
 export default router;

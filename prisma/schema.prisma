@@ -2780,6 +2780,7 @@ model symposium_materials {
   enable_download        Int       @default(0) @mysql.TinyInt
   enable_save_to_library Int       @default(0) @mysql.TinyInt
   enable_demo_download   Int       @default(0) @mysql.TinyInt
+  deleted_at      DateTime? @mysql.Timestamp(0)
   created_at             DateTime? @mysql.Timestamp(0)
   updated_at             DateTime? @mysql.Timestamp(0)
 }
