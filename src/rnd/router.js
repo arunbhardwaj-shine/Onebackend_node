@@ -11,7 +11,7 @@ router.post("/v2/training-completion/:created_by", trainingCompletion); // DONE
 router.post("/v2/training-completion-cron/:created_by", trainingCompletionCronController); // DONE
 router.post('/v2/training-completion-dropdown/:created_by', trainingCompletionDown);// DONE
 router.get("/v2/site-registration/:created_by", siteRegistration); //DONE
-router.get("/v2/site-registration-sort/:created_by", siteRegistration); //DONE
+router.post("/v2/site-registration-sort/:created_by", siteRegistration); //DONE
 router.post("/v2/site-registration-list/:created_by", siteRegistrationList); // DONE
 
 

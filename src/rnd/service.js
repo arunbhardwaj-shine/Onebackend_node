@@ -572,31 +572,40 @@ export const getSiteRegistrationData = async (createdBy, sort) => {
     notCompletedData.push(notCompletedCount);
   }
 
-  if (sort) {
-    const combinedCounts = siteNumbers.map(
-      (_, i) => notCompletedData[i] + completedData[i]
-    );
-    const sortedIndexes = combinedCounts
-      .map((v, i) => i)
-      .sort((a, b) => combinedCounts[b] - combinedCounts[a]);
 
-    return {
-      formattedData: {
-        site_numbers: sortedIndexes.map((i) => siteNumbers[i]),
-        registered_irt: [
-          {
-            name: "IRTs not completed training",
-            data: sortedIndexes.map((i) => notCompletedData[i]),
-          },
-          {
-            name: "IRTs completed training",
-            data: sortedIndexes.map((i) => completedData[i]),
-          },
-        ],
-      },
-      totalSites: completedData.filter((v) => v !== 0).length,
-    };
-  } else {
+  if (sort) {
+
+  const combinedCounts = siteNumbers.map(
+    (_, i) => notCompletedData[i] + completedData[i]
+  );
+
+  const sortedIndexes = combinedCounts
+    .map((v, i) => ({ i, v })) // keep original index
+    .sort((a, b) => {
+      if (b.v !== a.v) return b.v - a.v; // sort by combinedCounts DESC
+      return a.i - b.i; // tie → keep original order
+    })
+    .map((item) => item.i);
+
+  return {
+    formattedData: {
+      site_numbers: sortedIndexes.map((i) => siteNumbers[i]),
+      registered_irt: [
+        {
+          name: "IRTs not completed training",
+          data: sortedIndexes.map((i) => notCompletedData[i]),
+        },
+        {
+          name: "IRTs completed training",
+          data: sortedIndexes.map((i) => completedData[i]),
+        },
+      ],
+    },
+    totalSites: completedData.filter((v) => v !== 0).length,
+  };
+}
+
+  else {
     const sortedIndexes = siteNumbers
       .map((v, i) => i)
       .sort((a, b) => (siteNumbers[a] > siteNumbers[b] ? 1 : -1));

@@ -133,18 +133,27 @@ export const trainingCompletionDown = asyncHandler(async (req, res) => {
 });
 
 // ---------------- Site Registration ----------------
+
 export const siteRegistration = asyncHandler(async (req, res) => {
   const createdBy = req.params.created_by;
-  const sort = 0;
+
+  let finalSort = 0; 
+
+  if (req.method === "POST") {
+    // const sort = req.body.sort;
+    const sort = req.query.sort;
+    finalSort = (sort == 0 || sort === undefined) ? 0 : sort;
+  }
 
   const { formattedData, totalSites } =
-    await analyticsService.getSiteRegistrationData(createdBy, sort);
+    await analyticsService.getSiteRegistrationData(createdBy, finalSort);
 
   return sendResponse(res, 200, "Graph Of All Registration By IRTs", {
     data: formattedData,
     total_sites: totalSites,
   });
 });
+
 
 export const siteRegistrationList = asyncHandler(async (req, res) => {
   const createdBy = req.params.created_by;
