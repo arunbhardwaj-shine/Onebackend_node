@@ -273,7 +273,7 @@ export async function trainingCompletionCron(createdBy) {
     user.date_first_email_sent = dateFirstEmailSent ? dateFirstEmailSent : "NA";
     user.date_last_email_sent = dateLastEmailSent ? dateLastEmailSent : "NA";
 
-    console.log(dateFirstEmailSent, "dateFirstEmailSent");
+    // console.log(dateFirstEmailSent, "dateFirstEmailSent");
 
     user.bounced = bounced;
     user.reminders_sent = userCount;
