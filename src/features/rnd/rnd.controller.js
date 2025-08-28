@@ -8,14 +8,14 @@ dayjs.extend(utc);
 
 // ---------------- IRT Count ----------------
 export const getIrtCount = asyncHandler(async (req, res) => {
-  const createdBy = req.params.created_by;
+  const createdBy = req.body.user_id;
   const categoryCounts = await analyticsService.calculateIrtCounts(createdBy, true);
 
   return sendResponse(res, 200, "IRT Count", categoryCounts);
 });
 
 export const getAllIrtCount = asyncHandler(async (req, res) => {
-  const createdBy = req.params.created_by;
+  const createdBy = req.body.user_id;
   const categoryCounts = await analyticsService.calculateIrtCounts(createdBy, false);
 
   return sendResponse(res, 200, "IRT Count", categoryCounts);
@@ -23,9 +23,9 @@ export const getAllIrtCount = asyncHandler(async (req, res) => {
 
 // ---------------- Training Completion ----------------
 export const trainingCompletion = asyncHandler(async (req, res) => {
-  const createdBy = req.params.created_by;
-  const sync = parseInt(req.query.sync || 0);
-  const initial = parseInt(req.query.initial || 0);
+  const createdBy = req.body.user_id;
+  const sync = parseInt(req.body.sync || 0);
+  const initial = parseInt(req.body.initial || 0);
 
   if (sync === 1) {
     const data = await analyticsService.trainingCompletionCron(createdBy);
@@ -97,7 +97,7 @@ export const trainingCompletion = asyncHandler(async (req, res) => {
 });
 
 export const trainingCompletionCronController = asyncHandler(async (req, res) => {
-  const createdBy = req.params.created_by;
+  const createdBy = req.body.user_id;
   const data = await analyticsService.trainingCompletionCron(createdBy);
 
   return sendResponse(
@@ -109,9 +109,9 @@ export const trainingCompletionCronController = asyncHandler(async (req, res) =>
 });
 
 export const trainingCompletionDown = asyncHandler(async (req, res) => {
-  const userId = 2147537995;
-  const training_status_code = 2;
-  const createdBy = req.params.created_by;
+  const userId = req.body.user_id;
+  const training_status_code = req.body.training_status_code;
+  const createdBy = req.body.created_by;
   let trainingStatusCode = training_status_code || 1;
 
   if (trainingStatusCode == 2 && !createdBy) {
@@ -135,13 +135,13 @@ export const trainingCompletionDown = asyncHandler(async (req, res) => {
 // ---------------- Site Registration ----------------
 
 export const siteRegistration = asyncHandler(async (req, res) => {
-  const createdBy = req.params.created_by;
+  const createdBy = req.body.user_id;
 
   let finalSort = 0; 
 
   if (req.method === "POST") {
     // const sort = req.body.sort;
-    const sort = req.query.sort;
+    const sort = req.body.sort;
     finalSort = (sort == 0 || sort === undefined) ? 0 : sort;
   }
 
@@ -156,7 +156,7 @@ export const siteRegistration = asyncHandler(async (req, res) => {
 
 
 export const siteRegistrationList = asyncHandler(async (req, res) => {
-  const createdBy = req.params.created_by;
+  const createdBy = req.body.user_id;
 
   const { formattedData, totalSites } =
     await analyticsService.getSiteRegistrationList(createdBy);

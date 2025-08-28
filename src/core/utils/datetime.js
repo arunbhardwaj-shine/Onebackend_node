@@ -62,7 +62,7 @@ function getFormattedDate(createdAt) {
   return `${startDate.format("MMMM DD . YYYY")} - ${endDate.format("MMMM DD . YYYY")}`;
 }
 
-function formatUTC(date) {
+function formatUTCformat(date) {
   if (!date) return "NA"; // if null, undefined, empty string
 
   date = new Date(date);
@@ -81,4 +81,4 @@ function formatUTC(date) {
   return `${day}-${month}-${year} | ${String(hours).padStart(2, "0")}:${minutes} ${ampm}`;
 }
 
-export { formatDateTime, getUploadedAt, getFormattedDate, getEventDate,formatUTC };
+export { formatDateTime, getUploadedAt, getFormattedDate, getEventDate,formatUTCformat };
