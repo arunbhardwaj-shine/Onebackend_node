@@ -16,6 +16,7 @@ const modelsWithTimestamps = [
   "one_source_visiters",
   "symposium_highlights",
   "symposium_videos",
+  "symposium_materials",
 ];
 
 export const softDeleteAndTimestamps = Prisma.defineExtension({
