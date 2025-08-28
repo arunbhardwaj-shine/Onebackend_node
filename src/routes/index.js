@@ -15,6 +15,7 @@ import promotionsRouter from "../features/tracking/promotion/promotion.router.js
 import rndRouter from "../features/rnd/rnd.router.js";
 import trackingRouter from "../features/tracking/tracking.router.js";
 import symposiumRouter from "../features/highlights/symposium/symposium.router.js";
+import globalRouter from "../globalApi/globalApi.router.js";
 import { informedAuthMiddleware } from "../core/middlewares/auth.js";
 
 const router = express.Router();
@@ -35,5 +36,6 @@ router.use("/rnd", informedAuthMiddleware, rndRouter);
 router.use("/promotions",  promotionsRouter);
 router.use("/auth",  authRouter);
 router.use("/tracking", trackingRouter);
+
 
 export default router;

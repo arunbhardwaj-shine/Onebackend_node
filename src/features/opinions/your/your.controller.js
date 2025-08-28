@@ -30,7 +30,3 @@ export const filters = asyncHandler(async (req, res) => {
   return sendPermotionResponse(res, fillterResult.status, fillterResult.data);
 });
 
-export const totalHcp = asyncHandler(async (req, res) => {
-  const allHcpResult = await yourOpinionService.totalHcpNew(req,res);
-  return sendResponse(res, allHcpResult.status, allHcpResult.message,allHcpResult.data);
-});
