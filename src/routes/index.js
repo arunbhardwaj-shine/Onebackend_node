@@ -15,13 +15,16 @@ import promotionsRouter from "../features/tracking/promotion/promotion.router.js
 import rndRouter from "../features/rnd/rnd.router.js";
 import trackingRouter from "../features/tracking/tracking.router.js";
 import symposiumRouter from "../features/highlights/symposium/symposium.router.js";
-
+import globalRouter from "../globalApi/globalApi.router.js";
 const router = express.Router();
 const uploadMiddleware = multer().single("image");
 
 // Image-related endpoints
 router.post("/update-template", multer().single("image_url"), updateTemplate);
 router.post("/upload-image", uploadMiddleware, imageuploadaws);
+
+//global routes
+router.use("/global", globalRouter);
 
 // Feature routes
 router.use("/highlights", highlightsRouter);
@@ -33,5 +36,6 @@ router.use("/auth", authRouter);
 router.use("/tracking", trackingRouter);
 router.use("/rnd", rndRouter);
 router.use("/symposium", symposiumRouter);
+
 
 export default router;
