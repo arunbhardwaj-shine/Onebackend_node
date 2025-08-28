@@ -16,26 +16,26 @@ import rndRouter from "../features/rnd/rnd.router.js";
 import trackingRouter from "../features/tracking/tracking.router.js";
 import symposiumRouter from "../features/highlights/symposium/symposium.router.js";
 import globalRouter from "../globalApi/globalApi.router.js";
+import { informedAuthMiddleware } from "../core/middlewares/auth.js";
+
 const router = express.Router();
 const uploadMiddleware = multer().single("image");
 
 // Image-related endpoints
 router.post("/update-template", multer().single("image_url"), updateTemplate);
 router.post("/upload-image", uploadMiddleware, imageuploadaws);
-
-//global routes
-router.use("/global", globalRouter);
-
 // Feature routes
-router.use("/highlights", highlightsRouter);
-router.use("/expert-opinions", expertOpinionsRouter);
-router.use("/your-opinions", yourOpinionsRouter);
-router.use("/events", eventsRouter);
-router.use("/promotions", promotionsRouter);
-router.use("/auth", authRouter);
+// Informed apis 
+router.use("/highlights", informedAuthMiddleware, highlightsRouter);
+router.use("/expert-opinions", informedAuthMiddleware, expertOpinionsRouter);
+router.use("/your-opinions", informedAuthMiddleware, yourOpinionsRouter);
+router.use("/events", informedAuthMiddleware, eventsRouter);
+router.use("/symposium", informedAuthMiddleware, symposiumRouter);
+router.use("/rnd", informedAuthMiddleware, rndRouter);
+// /Onesource frontend apis
+router.use("/promotions",  promotionsRouter);
+router.use("/auth",  authRouter);
 router.use("/tracking", trackingRouter);
-router.use("/rnd", rndRouter);
-router.use("/symposium", symposiumRouter);
 
 
 export default router;

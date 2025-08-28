@@ -1209,28 +1209,29 @@ model link_stats_chart_labels {
 }
 
 model one_source_events {
-  id            BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
-  user_id       BigInt
-  heading       String    @default(dbgenerated("()")) @mysql.VarChar(512)
-  article       String    @mysql.LongText
-  date          DateTime  @mysql.Date
-  end_date      DateTime? @mysql.Date
-  streaming_url String?   @mysql.Text
-  start_time    DateTime  @mysql.Time(0)
-  end_time      DateTime  @mysql.Time(0)
-  mode          Int       @default(0) @mysql.TinyInt
-  image_url     String
-  live_status   Int       @default(0) @mysql.TinyInt
-  link          String?
-  timezone      String    @mysql.VarChar(100)
-  address       String
-  deleted_at    DateTime? @mysql.Timestamp(0)
-  created_at    DateTime? @mysql.Timestamp(0)
-  updated_at    DateTime? @mysql.Timestamp(0)
-  is_registered Int       @default(0) @mysql.TinyInt
-  real_event_id Int       @default(0)
-  poster_url    String    @default(dbgenerated("()")) @mysql.VarChar(255)
-  position      Int       @default(0)
+  id                         Int                          @id @default(autoincrement()) @mysql.UnsignedInt
+  user_id                    BigInt
+  heading                    String                       @default(dbgenerated("()")) @mysql.VarChar(512)
+  article                    String                       @mysql.LongText
+  date                       DateTime                     @mysql.Date
+  end_date                   DateTime?                    @mysql.Date
+  streaming_url              String?                      @mysql.Text
+  start_time                 DateTime                     @mysql.Time(0)
+  end_time                   DateTime                     @mysql.Time(0)
+  mode                       Int                          @default(0) @mysql.TinyInt
+  image_url                  String
+  live_status                Int                          @default(0) @mysql.TinyInt
+  link                       String?
+  timezone                   String                       @mysql.VarChar(100)
+  address                    String
+  deleted_at                 DateTime?                    @mysql.Timestamp(0)
+  created_at                 DateTime?                    @mysql.Timestamp(0)
+  updated_at                 DateTime?                    @mysql.Timestamp(0)
+  is_registered              Int                          @default(0) @mysql.TinyInt
+  real_event_id              Int                          @default(0)
+  poster_url                 String                       @default(dbgenerated("()")) @mysql.VarChar(255)
+  position                   Int                          @default(0)
+  one_source_event_materials one_source_event_materials[]
 
   @@index([timezone], map: "one_source_events_timezone_fkey")
 }
@@ -1532,12 +1533,10 @@ model one_source_answers {
   deleted_at           DateTime?            @mysql.Timestamp(0)
   created_at           DateTime?            @mysql.Timestamp(0)
   updated_at           DateTime?            @mysql.Timestamp(0)
-
   one_source_questions one_source_questions @relation(fields: [question_id], references: [id], onDelete: Cascade, map: "one_source_answers_ibfk_1")
 
   @@index([question_id], map: "one_source_answers_ibfk_1")
 }
-
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model one_source_event_logins {
@@ -1551,15 +1550,18 @@ model one_source_event_logins {
 }
 
 model one_source_event_materials {
-  id          BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
-  event_id    BigInt
-  title       String?
-  description String?   @mysql.LongText
-  event_url   String?
-  file_type   String?
-  deleted_at  DateTime? @mysql.Timestamp(0)
-  created_at  DateTime? @mysql.Timestamp(0)
-  updated_at  DateTime? @mysql.Timestamp(0)
+  id                BigInt            @id @default(autoincrement()) @mysql.UnsignedBigInt
+  event_id          Int               @default(0) @mysql.UnsignedInt
+  title             String?
+  description       String?           @mysql.LongText
+  event_url         String?
+  file_type         String?
+  deleted_at        DateTime?         @mysql.Timestamp(0)
+  created_at        DateTime?         @mysql.Timestamp(0)
+  updated_at        DateTime?         @mysql.Timestamp(0)
+  one_source_events one_source_events @relation(fields: [event_id], references: [id], onDelete: Cascade, map: "fk_materials_events")
+
+  @@index([event_id], map: "fk_materials_events")
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
@@ -1616,22 +1618,24 @@ model one_source_questions {
   deleted_at              DateTime?                           @mysql.Timestamp(0)
   created_at              DateTime?                           @mysql.Timestamp(0)
   updated_at              DateTime?                           @mysql.Timestamp(0)
-
-  // Relations
-  options            one_source_answers[]
+  options                 one_source_answers[]
   one_source_user_answers one_source_user_answers[]
 }
 
-
 model one_source_ratings {
-  id           BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
-  video_id     BigInt    @default(0) @mysql.UnsignedBigInt
-  symposium_id BigInt    @default(0) @mysql.UnsignedBigInt
-  user_id      BigInt
-  rating       Int
-  created_at   DateTime? @mysql.Timestamp(0)
-  updated_at   DateTime? @mysql.Timestamp(0)
-  deleted_at   DateTime? @mysql.Timestamp(0)
+  id                   BigInt               @id @default(autoincrement()) @mysql.UnsignedBigInt
+  video_id             Int                  @default(0) @mysql.UnsignedInt
+  symposium_id         Int                  @default(0) @mysql.UnsignedInt
+  user_id              BigInt
+  rating               Int
+  created_at           DateTime?            @mysql.Timestamp(0)
+  updated_at           DateTime?            @mysql.Timestamp(0)
+  deleted_at           DateTime?            @mysql.Timestamp(0)
+  symposium_videos     symposium_videos     @relation(fields: [video_id], references: [id], onDelete: Cascade, map: "fk_ratings_symposium_videos")
+  symposium_highlights symposium_highlights @relation(fields: [symposium_id], references: [id], onDelete: Cascade, map: "fk_ratings_symposiums")
+
+  @@index([symposium_id], map: "fk_ratings_symposiums")
+  @@index([video_id], map: "fk_ratings_videos")
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
@@ -1690,7 +1694,7 @@ model one_source_video_tracking {
 }
 
 model one_source_videos {
-  id             BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
+  id             Int       @id @default(autoincrement()) @mysql.UnsignedInt
   user_id        BigInt
   heading        String    @default(dbgenerated("()")) @mysql.VarChar(512)
   sub_heading    String    @default(dbgenerated("()"))
@@ -2754,51 +2758,61 @@ model survey_user_responses_temp {
 }
 
 model symposium_highlights {
-  id              BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
-  created_by      BigInt?
-  heading         String    @default(dbgenerated("()")) @mysql.VarChar(512)
-  sub_heading     String    @default(dbgenerated("()"))
-  content         String?   @mysql.LongText
-  show_rating     Int       @default(1) @mysql.TinyInt
-  image_url       String    @default(dbgenerated("()"))
-  material_title  String    @default(dbgenerated("(Materials)"))
-  speaker_img_url String    @default(dbgenerated("()"))
-  live_status     Int       @default(0) @mysql.TinyInt
-  position        Int       @default(0)
-  deleted_at      DateTime? @mysql.Timestamp(0)
-  created_at      DateTime? @mysql.Timestamp(0)
-  updated_at      DateTime? @mysql.Timestamp(0)
+  id                  Int                   @id @default(autoincrement()) @mysql.UnsignedInt
+  created_by          BigInt?
+  heading             String                @default(dbgenerated("()")) @mysql.VarChar(512)
+  sub_heading         String                @default(dbgenerated("()"))
+  content             String?               @mysql.LongText
+  show_rating         Int                   @default(1) @mysql.TinyInt
+  image_url           String                @default(dbgenerated("()"))
+  material_title      String                @default(dbgenerated("(Materials)"))
+  speaker_img_url     String                @default(dbgenerated("()"))
+  live_status         Int                   @default(0) @mysql.TinyInt
+  position            Int                   @default(0)
+  deleted_at          DateTime?             @mysql.Timestamp(0)
+  created_at          DateTime?             @mysql.Timestamp(0)
+  updated_at          DateTime?             @mysql.Timestamp(0)
+  one_source_ratings  one_source_ratings[]
+  symposium_materials symposium_materials[]
+  symposium_videos    symposium_videos[]
 }
 
 model symposium_materials {
-  id                     BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
-  position               BigInt    @default(1) @mysql.UnsignedBigInt
+  id                     Int                  @id @default(autoincrement()) @mysql.UnsignedInt
+  position               BigInt               @default(1) @mysql.UnsignedBigInt
   title                  String
-  file_id                Int?      @default(0)
-  symposium_highlight_id Int       @default(0)
-  cover_image            String    @mysql.Text
-  enable_download        Int       @default(0) @mysql.TinyInt
-  enable_save_to_library Int       @default(0) @mysql.TinyInt
-  enable_demo_download   Int       @default(0) @mysql.TinyInt
-  deleted_at      DateTime? @mysql.Timestamp(0)
-  created_at             DateTime? @mysql.Timestamp(0)
-  updated_at             DateTime? @mysql.Timestamp(0)
+  file_id                Int?                 @default(0)
+  symposium_highlight_id Int                  @default(0) @mysql.UnsignedInt
+  cover_image            String               @mysql.Text
+  enable_download        Int                  @default(0) @mysql.TinyInt
+  enable_save_to_library Int                  @default(0) @mysql.TinyInt
+  enable_demo_download   Int                  @default(0) @mysql.TinyInt
+  deleted_at             DateTime?            @mysql.Timestamp(0)
+  created_at             DateTime?            @mysql.Timestamp(0)
+  updated_at             DateTime?            @mysql.Timestamp(0)
+  symposium_highlights   symposium_highlights @relation(fields: [symposium_highlight_id], references: [id], onDelete: Cascade, map: "fk_materials_highlights")
+
+  @@index([symposium_highlight_id], map: "fk_materials_highlights")
 }
 
 model symposium_videos {
-  id             BigInt    @id @default(autoincrement()) @mysql.UnsignedBigInt
-  position       BigInt    @default(1) @mysql.UnsignedBigInt
-  symposium_id   Int?
-  video_link_id  Int       @default(0)
-  heading        String    @default(dbgenerated("()")) @mysql.VarChar(512)
-  sub_heading    String?   @default(dbgenerated("()"))
-  video_url      String?
-  poster_url     String?
-  show_rating    Int       @default(1) @mysql.TinyInt
-  video_duration DateTime  @default(dbgenerated("(00:00:00)")) @mysql.Time(0)
-  deleted_at     DateTime? @mysql.Timestamp(0)
-  created_at     DateTime? @mysql.Timestamp(0)
-  updated_at     DateTime? @mysql.Timestamp(0)
+  id                   Int                  @id @default(autoincrement()) @mysql.UnsignedInt
+  position             BigInt               @default(1) @mysql.UnsignedBigInt
+  symposium_id         Int                  @default(0) @mysql.UnsignedInt
+  video_link_id        Int                  @default(0)
+  heading              String               @default(dbgenerated("()")) @mysql.VarChar(512)
+  sub_heading          String?              @default(dbgenerated("()"))
+  video_url            String?
+  poster_url           String?
+  show_rating          Int                  @default(1) @mysql.TinyInt
+  video_duration       DateTime             @default(dbgenerated("(00:00:00)")) @mysql.Time(0)
+  deleted_at           DateTime?            @mysql.Timestamp(0)
+  created_at           DateTime?            @mysql.Timestamp(0)
+  updated_at           DateTime?            @mysql.Timestamp(0)
+  one_source_ratings   one_source_ratings[]
+  symposium_highlights symposium_highlights @relation(fields: [symposium_id], references: [id], onDelete: Cascade, map: "fk_videos_highlights")
+
+  @@index([symposium_id], map: "fk_videos_highlights")
 }
 
 model temp_article_table {

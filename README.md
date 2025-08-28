@@ -137,8 +137,8 @@ src/
 ## **📦 Installation**
 ```bash
 # Clone the repo
-git clone <repo-url>
-cd OnesourceBackend
+git clone https://github.com/hackmack4772/onesource_backend.git
+cd onesource_backend
 
 # Install dependencies
 npm install
@@ -188,10 +188,5 @@ module.exports = router;
 - Use **async/await** and centralized error handling.
 
 ---
-
-## **✅ Future Enhancements**
-- Add **Swagger API Docs**
-- Implement caching with **Redis**
-- Add **CI/CD pipeline** for deployment
 
 ---
