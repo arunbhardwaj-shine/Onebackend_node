@@ -27,11 +27,7 @@ export const createUpdateSymposiumHighlight = asyncHandler(async (req, res) => {
   const created_by = req.owner.authId;
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
-    return res.status(422).json({
-      success: false,
-      message: "Validation errors.",
-      errors: errors.array(),
-    });
+    return sendResponse(res, 422, "Validation errors", errors.mapped());
   }
 
   const data = await symposiumService.createOrUpdateSymposiumHighlight(
