@@ -36,8 +36,24 @@ function getFormattedDate(createdAt) {
   return `${formatted.datePart} ${formatted.timePart}`;
 }
 
+function formatUTC(date, formatStr) {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(date.getUTCDate()).padStart(2, '0');
+  const hours = String(date.getUTCHours()).padStart(2, '0');
+  const minutes = String(date.getUTCMinutes()).padStart(2, '0');
+  const seconds = String(date.getUTCSeconds()).padStart(2, '0');
 
- function getEventDate(event) {
+  return formatStr
+    .replace('yyyy', year)
+    .replace('MM', month)
+    .replace('dd', day)
+    .replace('HH', hours)
+    .replace('mm', minutes)
+    .replace('ss', seconds);
+}
+
+function getEventDate(event) {
   if (!event?.date) return "";
 
   const startDate = dayjs(event.date);
@@ -61,6 +77,9 @@ function getFormattedDate(createdAt) {
 
   return `${startDate.format("MMMM DD . YYYY")} - ${endDate.format("MMMM DD . YYYY")}`;
 }
+function dateToYMD(d) {
+  return d.toISOString().split("T")[0]; // "2024-05-17"
+}
 
 function formatUTCformat(date) {
   if (!date) return "NA"; // if null, undefined, empty string
@@ -81,4 +100,4 @@ function formatUTCformat(date) {
   return `${day}-${month}-${year} | ${String(hours).padStart(2, "0")}:${minutes} ${ampm}`;
 }
 
-export { formatDateTime, getUploadedAt, getFormattedDate, getEventDate,formatUTCformat };
+export { formatDateTime, getUploadedAt, getFormattedDate, getEventDate, formatUTC, dateToYMD, formatUTCformat };
