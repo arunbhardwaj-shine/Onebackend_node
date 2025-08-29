@@ -55,12 +55,17 @@ const processEvent = async (event) => {
 };
 
 
+export const getEventById = (id, ownerId) =>
+  prisma.one_source_events.findFirst({
+    where: { id: Number(id), user_id: ownerId },
+  });
 
-export const getAllEvents = async (req, id = null) => {
+export const getAllEvents = async (req, ownerId) => {
   const search = req.query.q || "";
   const eventsQuery = await prisma.one_source_events.findMany({
     select: {
       id: true,
+      user_id: true,
       heading: true,
       created_at: true,
       end_date: true,
@@ -76,6 +81,7 @@ export const getAllEvents = async (req, id = null) => {
     },
     where: {
       ...(!!search && { OR: [{ heading: { contains: search } }] }),
+      user_id: ownerId,
     },
   });
 
@@ -87,7 +93,7 @@ export const getAllEvents = async (req, id = null) => {
   return { events: updatedEvents, pagination };
 };
 
-export const createOrUpdateEvent = async (data, id = null, userId) => {
+export const createOrUpdateEvent = async (data, id = null, ownerId) => {
   const isRegistered = data.is_registered === "Yes" || data.is_registered === 1;
   
 
@@ -103,12 +109,12 @@ export const createOrUpdateEvent = async (data, id = null, userId) => {
     image_url: data.image_url,
     is_registered: isRegistered ? 1 : 0,
     link: isRegistered ? data.link || "" : "",
-    user_id: userId,
+    user_id: ownerId,
   };
 
   const updatedEvent = await prisma.$transaction(async (tx) => {
     const event = await tx.one_source_events.upsert({
-      where: { id: parseInt(id) || -1 },
+      where: { id: parseInt(id) || -1 , user_id: ownerId },
       update: eventData,
       create: eventData,
     });
@@ -161,9 +167,9 @@ export const createOrUpdateEvent = async (data, id = null, userId) => {
   return updatedEvent;
 };
 
-export const deleteEvent = async (id) => {
+export const deleteEvent = async (id, ownerId) => {
   const event = await prisma.one_source_events.findUnique({
-    where: { id: Number(id) },
+    where: { id: Number(id), user_id: ownerId },
   });
 
   if (!event) {

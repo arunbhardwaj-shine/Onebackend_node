@@ -7,10 +7,26 @@ import {
   getTopViewedItem,
 } from "../../core/utils/helper.js";
 
-const getContentId = (attach_content) =>
-  attach_content && +attach_content !== 0 ? +attach_content : null;
+const highlightSelect = {
+  id: true,
+  user_id: true,
+  position: true,
+  heading: true,
+  sub_heading: true,
+  content: true,
+  image_url: true,
+  highlight_type: true,
+  attach_content: true,
+  live_status: true,
+  created_at: true,
+};
 
-const getPdf = async (attach_content) =>
+const getContentId = (attach_content) =>
+  attach_content && Number(attach_content) !== 0
+    ? Number(attach_content)
+    : null;
+
+const getPdf = (attach_content) =>
   attach_content
     ? prisma.pdfs.findUnique({
         where: { id: attach_content },
@@ -21,7 +37,6 @@ const getPdf = async (attach_content) =>
 const mapHighlight = async (h, withPdf = false, extra = {}) => ({
   ...h,
   image: getImageUrl(h.image_url, "images"),
-  subheading: h.sub_heading,
   description: h.content,
   uploaded_at: getUploadedAt(h.created_at),
   formatted_date: getFormattedDate(h.created_at),
@@ -32,51 +47,33 @@ const mapHighlight = async (h, withPdf = false, extra = {}) => ({
 
 export const getLatestPosts = async () => {
   const highlights = await prisma.highlight.findMany({
-    select: {
-      id: true,
-      heading: true,
-      sub_heading: true,
-      content: true,
-      image_url: true,
-      created_at: true,
-      attach_content: true,
-    },
+    select: highlightSelect,
     where: { live_status: 1 },
     orderBy: { position: "asc" },
     take: 3,
   });
+
   return Promise.all(highlights.map((h) => mapHighlight(h)));
 };
 
-export const getPostById = async (id) => {
-  const h = await prisma.highlight.findUnique({ where: { id: +id } });
-  return h ? mapHighlight(h, true) : null;
+export const getPostById = async (id, userId) => {
+  const numericId = Number(id);
+  const highlight = await prisma.highlight.findUnique({
+    where: { id: numericId, user_id: userId },
+    select: highlightSelect,
+  });
+  return highlight ? mapHighlight(highlight, true) : null;
 };
 
-export const getAllHighlights = async (req) => {
-
+export const getAllHighlights = async (req, userId) => {
   const search = req.query.q || "";
+
   const highlights = await prisma.highlight.findMany({
-    select: {
-      id: true,
-      user_id: true,
-      position: true,
-      heading: true,
-      sub_heading: true,
-      image_url: true,
-      highlight_type: true,
-      attach_content: true,
-      live_status: true,
-      created_at: true,
-    },
+    select: highlightSelect,
     where: {
-      ...(!!search && {
-        OR: [
-          { heading: { contains: search } },
-        ],
-      }),
+      ...(search && { OR: [{ heading: { contains: search } }] }),
+      user_id: userId || 0,
     },
-    
   });
 
   const [posts, pagination] = await getBaseSearchQuery(req, highlights, [
@@ -97,6 +94,8 @@ export const getAllHighlights = async (req) => {
 };
 
 export const createOrUpdateHighlight = async (data, id, userId) => {
+  const numericId = id ? Number(id) : null;
+
   const commonData = {
     heading: data.heading,
     sub_heading: data.sub_heading,
@@ -107,26 +106,45 @@ export const createOrUpdateHighlight = async (data, id, userId) => {
     user_id: userId || 0,
   };
 
-  if (id) {
-    return prisma.highlight.update({ where: { id: +id }, data: commonData });
+  if (numericId) {
+    return prisma.highlight.update({
+      where: { id: numericId },
+      data: commonData,
+    });
   }
 
   const max = await prisma.highlight.aggregate({ _max: { position: true } });
+  const newPosition = (max._max.position || 0) + 1;
+
   return prisma.highlight.create({
-    data: { ...commonData, live_status: 0, position: (max._max.position || 0) + 1 },
+    data: { ...commonData, live_status: 0, position: newPosition },
   });
 };
 
-export const deleteHighlight = async (id) => {
-  const post = await prisma.highlight.findUnique({ where: { id: +id } });
+export const deleteHighlight = async (id, userId) => {
+  const numericId = Number(id);
+
+  const post = await prisma.highlight.findUnique({
+    where: { id: numericId, user_id: userId },
+    select: { id: true, position: true },
+  });
+
   if (!post) return false;
 
   await prisma.$transaction([
-    prisma.highlight.delete({ where: { id: post.id } }),
+    prisma.highlight.update({
+      where: { id: post.id },
+      data: { deleted_at: new Date() },
+    }),
     prisma.highlight.updateMany({
-      where: { position: { gt: post.position } },
+      where: {
+        position: { gt: post.position },
+        user_id: userId,
+        deleted_at: null,
+      },
       data: { position: { decrement: 1 } },
     }),
   ]);
+
   return true;
 };

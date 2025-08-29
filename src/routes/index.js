@@ -15,8 +15,9 @@ import promotionsRouter from "../features/tracking/promotion/promotion.router.js
 import rndRouter from "../features/rnd/rnd.router.js";
 import trackingRouter from "../features/tracking/tracking.router.js";
 import symposiumRouter from "../features/highlights/symposium/symposium.router.js";
-import globalRouter from "../globalApi/globalApi.router.js";
+import globalRouter from "../features/root/root.router.js";
 import { informedAuthMiddleware } from "../core/middlewares/auth.js";
+import cronsRouter from "../features/crons/router.js";
 
 const router = express.Router();
 const uploadMiddleware = multer().single("image");
@@ -36,6 +37,6 @@ router.use("/rnd", informedAuthMiddleware, rndRouter);
 router.use("/promotions",  promotionsRouter);
 router.use("/auth",  authRouter);
 router.use("/tracking", trackingRouter);
-
+router.use('/crons', cronsRouter);
 
 export default router;

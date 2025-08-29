@@ -1,5 +1,5 @@
-import { countryRegionMap } from "../core/utils/variables/countryRegionMap.js";
-import prisma from "../database/prisma/client.js";
+import { countryRegionMap } from "../../core/utils/variables/countryRegionMap.js";
+import prisma from "../../database/prisma/client.js";
 
 
 export const totalHcpNew = async (req) => {

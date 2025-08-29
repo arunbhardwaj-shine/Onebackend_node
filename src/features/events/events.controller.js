@@ -4,32 +4,36 @@ import * as eventService from "./events.service.js";
 
 export const getEvents = asyncHandler(async (req, res) => {
   const { id } = req.params;
+  const userId = req.owner?.authId;
 
   if (id) {
-    const event = await eventService.getEventById(id);
+    const event = await eventService.getEventById(id, userId);
     if (!event) return sendResponse(res, 404, "Event not found");
     return sendResponse(res, 200, "Event retrieved successfully", event);
   }
 
-  const { events, pagination } = await eventService.getAllEvents(req);
-  return sendResponse(res, 200, "Events retrieved successfully", { events, pagination });
+  const { events, pagination } = await eventService.getAllEvents(req, userId);
+  return sendResponse(res, 200, "Events retrieved successfully", {
+    events,
+    pagination,
+  });
 });
 
 export const createUpdateEvent = asyncHandler(async (req, res) => {
   const errors = validationResult(req);
-  const authId = req.owner.authId
-  
   if (!errors.isEmpty()) {
     return sendResponse(res, 422, "Validation errors", errors.array());
   }
 
   const data = req.body;
   const id = req.params.id || null;
-//   const userId = req.body.frontendId || req.user?.id || 0;
+  const userId = req.owner?.authId;
 
   try {
-    const event = await eventService.createOrUpdateEvent(data, id, authId);
-    const message = id ? "Event updated successfully" : "Event created successfully";
+    const event = await eventService.createOrUpdateEvent(data, id, userId);
+    const message = id
+      ? "Event updated successfully"
+      : "Event created successfully";
     return sendResponse(res, id ? 200 : 201, message, event);
   } catch (error) {
     const statusCode = error.message === "Event not found" ? 404 : 500;
@@ -39,7 +43,8 @@ export const createUpdateEvent = asyncHandler(async (req, res) => {
 });
 
 export const deleteEvent = asyncHandler(async (req, res) => {
-  const deleted = await eventService.deleteEvent(req.params.id);
+  const userId = req.owner?.authId;
+  const deleted = await eventService.deleteEvent(req.params.id, userId);
   if (!deleted) return sendResponse(res, 404, "Event not found");
   return sendResponse(res, 200, "Event deleted successfully");
 });

@@ -11,7 +11,7 @@ router.post(
 );
 router
   .post(
-    "/create-update-symposium-highlight/:id",
+    "/create-update-symposium-highlight",
     validateSymposiumHighlight,
     symposiumController.createUpdateSymposiumHighlight
   )

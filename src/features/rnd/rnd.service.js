@@ -2,7 +2,7 @@ import prisma from "../../database/prisma/client.js";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc.js";
 import timezone from "dayjs/plugin/timezone.js";
-import { formatUTC } from "../../core/utils/datetime.js";
+import { formatUTCformat } from "../../core/utils/datetime.js";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -264,12 +264,12 @@ export async function trainingCompletionCron(createdBy) {
     user.site_name = siteNameWithNumber;
     user.certificate_link = certificateLink;
 
-    // user.certificateIssuedDate = formatUTC(certificateIssuedDate, "yyyy-MM-dd HH:mm:ss");
-    user.certificateIssuedDate = formatUTC(certificateIssuedDate);
+    // user.certificateIssuedDate = formatUTCformat(certificateIssuedDate, "yyyy-MM-dd HH:mm:ss");
+    user.certificateIssuedDate = formatUTCformat(certificateIssuedDate);
     user.originalDate = tracks[0]?.created
       ? formatDateUTC(tracks[0]?.created)
       : "";
-    user.last_activity = formatUTC(tracks[0]?.created);
+    user.last_activity = formatUTCformat(tracks[0]?.created);
     user.date_first_email_sent = dateFirstEmailSent ? dateFirstEmailSent : "NA";
     user.date_last_email_sent = dateLastEmailSent ? dateLastEmailSent : "NA";
 
