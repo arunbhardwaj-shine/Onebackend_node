@@ -17,6 +17,7 @@ export const getEvents = asyncHandler(async (req, res) => {
 
 export const createUpdateEvent = asyncHandler(async (req, res) => {
   const errors = validationResult(req);
+  const authId = req.owner.authId
   
   if (!errors.isEmpty()) {
     return sendResponse(res, 422, "Validation errors", errors.array());
@@ -27,7 +28,7 @@ export const createUpdateEvent = asyncHandler(async (req, res) => {
 //   const userId = req.body.frontendId || req.user?.id || 0;
 
   try {
-    const event = await eventService.createOrUpdateEvent(data, id, 18207);
+    const event = await eventService.createOrUpdateEvent(data, id, authId);
     const message = id ? "Event updated successfully" : "Event created successfully";
     return sendResponse(res, id ? 200 : 201, message, event);
   } catch (error) {

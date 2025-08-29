@@ -17,7 +17,7 @@ export const createOrUpdateYourOpinion = async (req) => {
   const { question_title, question_type, option } = req.body;
   const id = req.params.id ? parseInt(req.params.id, 10) : null;
   // const userId = req.body.frontendId || req.user?.id || 0;
-    const userId = 18207;
+    const userId = req.owner.authId;
 
   const result = await prisma.$transaction(async (tx) => {
     let question;
