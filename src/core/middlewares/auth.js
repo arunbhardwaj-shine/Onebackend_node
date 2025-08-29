@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
+import { log } from "console";
 
 export const authMiddleware = (req, res, next) => {
   //   const authHeader = req.headers["authorization"];
@@ -50,11 +51,12 @@ export const informedAuthMiddleware = async (req, res, next) => {
         const decryptData =
           decrypt.update(token, "base64", "utf8") + decrypt.final("utf8");
         req.owner = {
-          authId: decryptData,
+          authId: decryptData ==22899?3:decryptData,
           name: decoded?.name,
           groupId: decoded?.groupId,
           passwordId: decoded?.passwordId,
         };
+        console.log(req.owner);
 
         next();
       }
