@@ -6,6 +6,7 @@ import {
   createUpdateHighlights,
   destroyHighlight,
 } from "./highlights.controller.js";
+import { highlightValidator } from "./highlights.validation.js";
 
 const router = Router();
 
@@ -16,8 +17,8 @@ router.get("/posts", index);
 router.get("/get-highlights{/:id}", getHighlights);
 
 // Create or update highlight (id optional for update)
-router.post("/create-highlight", createUpdateHighlights);
-router.put("/update-highlight{/:id}", createUpdateHighlights);
+router.post("/create-update-highlight", highlightValidator, createUpdateHighlights);
+router.put("/create-update-highlight{/:id}", highlightValidator, createUpdateHighlights);
 
 // Delete highlight
 router.delete("/delete-highlight{/:id}", destroyHighlight);
