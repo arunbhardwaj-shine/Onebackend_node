@@ -5,7 +5,7 @@ import { validateSymposiumHighlight } from "./symposium.validation.js";
 const router = Router();
 
 router.get("/get-linked-videos", symposiumController.getLinkedVideos);
-router.post(
+router.delete(
   "/delete-symposium-highlight/:id",
   symposiumController.destroySymposiumHighlight
 );
