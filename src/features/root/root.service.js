@@ -399,3 +399,126 @@ export const countryRegistrationV2 = async (req, res) => {
     });
   }
 };
+
+export const calculateUserRegionStatsService = async () => {
+  const startDate = new Date("2023-05-01");
+ 
+  // First query all timeline users after 2023-05-01
+  const timelineUsers = await prisma.timeline_reader.findMany({
+    where: {
+      Created: { gt: startDate },
+    },
+    orderBy: { Created: "desc" },
+    select: {
+      id: true,
+      Created: true,
+      users: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          country: true,
+        },
+      },
+    },
+  });
+ 
+  // ---- function to count users by region ----
+  const getRegionCounts = (users) => {
+    const regionUserCounts = {};
+    Object.values(countryRegionMap).forEach((region) => {
+      if (!regionUserCounts[region]) regionUserCounts[region] = {};
+    });
+ 
+    users.forEach((userData) => {
+      const user = userData.users;
+      let region = "Other";
+      if (countryRegionMap[user?.country]) {
+        region = countryRegionMap[user.country];
+      }
+ 
+      let country = user?.country || "Unknown";
+      if (country === "0" || country === "") country = "Unknown";
+ 
+      if (!regionUserCounts[region][country]) {
+        regionUserCounts[region][country] = 0;
+      }
+      regionUserCounts[region][country]++;
+    });
+ 
+    return regionUserCounts;
+  };
+ 
+  // Save first overall data
+  const overallCounts = getRegionCounts(timelineUsers);
+  await saveOrUpdateGraphData(overallCounts, 0, 0);
+ 
+  // Loop month by month
+  let month = new Date("2023-05-01");
+  const end = new Date();
+ 
+  while (month < end) {
+    const checkMonth = month.getMonth() + 1; // 1-12
+    const checkYear = month.getFullYear();
+ 
+    const monthUsers = await prisma.timeline_reader.findMany({
+      where: {
+        Created: {
+          gte: new Date(checkYear, checkMonth - 1, 1),
+          lt: new Date(checkYear, checkMonth, 1),
+        },
+      },
+      orderBy: { Created: "desc" },
+      select: {
+        id: true,
+        Created: true,
+        users: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            country: true,
+          },
+        },
+      },
+    });
+ 
+    const monthCounts = getRegionCounts(monthUsers);
+    await saveOrUpdateGraphData(monthCounts, checkMonth, checkYear);
+ 
+    month.setMonth(month.getMonth() + 1);
+  }
+};
+ 
+// ---- Helper to save graph data ----
+const saveOrUpdateGraphData = async (regionUserCounts, month, year) => {
+  const existing = await prisma.cis_hcp_graph.findFirst({
+    where: {
+      ibu: "onesource_country",
+      month,
+      year,
+      // uploaded_by: "0",
+      uploaded_by: "18207",
+    },
+  });
+ 
+  if (existing) {
+    await prisma.cis_hcp_graph.update({
+      where: { id: existing.id },
+      data: {
+        total_reader: JSON.stringify(regionUserCounts),
+      },
+    });
+  } else {
+    await prisma.cis_hcp_graph.create({
+      data: {
+        ibu: "onesource_country",
+        // uploaded_by: "0",
+        uploaded_by: "18207",
+        month,
+        year,
+        total_reader: JSON.stringify(regionUserCounts),
+      },
+    });
+  }
+};
