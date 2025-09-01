@@ -16,38 +16,87 @@ export function getImageUrl(path, folderName) {
   )}`;
 }
 
-export const getBaseSearchQuery = async (req, query, searchColumns = []) => {
-  const page = Math.max(parseInt(req.query.page || 1), 1);
-  const perPage = Math.max(parseInt(req.query.per_page || 10), 10);
-  const search = req.query.q || "";
+export const getBaseSearchQuery = async (req, tableName, searchColumns = []) => {
+  try {
+    let page = Math.max(parseInt(req.query.page) || 1, 1);
+    let perPage = Math.max(parseInt(req.query.per_page) || 10, 10);
 
-  const where = search
-    ? {
-        OR: searchColumns.map((col) => ({
-          [col]: { contains: search, mode: "insensitive" },
-        })),
-      }
-    : {};
+    if (req.query.download === "true") {
+      page = 1;
+      perPage = 1000000;
+    }
+    const search = req.query.q || "";
+    const filter = req.query.filter ? JSON.parse(req.query.filter) : {};
+    const sortColumn = tableName === "one_source_events" ? "date" : "created_at";
+    const baseWhere = {};
+    if (search && searchColumns.length > 0) {
+      baseWhere.OR = searchColumns.map(col => ({
+        [col]: { contains: search, mode: "insensitive" },
+      }));
+    }
+    if (filter && Object.keys(filter).length > 0) {
+      Object.entries(filter).forEach(([key, val]) => {
+        if (val !== null && val !== "") {
+          baseWhere[key] = val;
+        }
+      });
+    }
+    let liveWhere = null;
+    let nonLiveWhere = { ...baseWhere };
 
-  const skip = (page - 1) * perPage;
-  const take = perPage;
+    if ("mode" in prisma[tableName].fields) {
+      liveWhere = { ...baseWhere, mode: 1 ,user_id: req.owner?.authId || 0};
+      nonLiveWhere = { ...baseWhere, mode: { not: 1 }, user_id: req.owner?.authId || 0 };
+    } else if ("live_status" in prisma[tableName].fields) {
+      liveWhere = { ...baseWhere, live_status: 1 , user_id: req.owner?.authId || 0 };
+      nonLiveWhere = { ...baseWhere, live_status: { not: 1 }, user_id: req.owner?.authId || 0 };
+    }
 
-  // const [data, total] = await Promise.all([
-  //   prisma.highlight.findMany({ ...query, where, skip, take, orderBy: { created_at: 'desc' } }),
-  //   // prisma.highlight.count({ where })
-  // ]);
-  const data = [];
-  const total = 0;
+    
+    const [liveResults, nonLiveResults] = await Promise.all([
+      liveWhere
+        ? prisma[tableName].findMany({
+            where: liveWhere,
+            orderBy: [{ created_at: "desc" }],
+          })
+        : [],
+      prisma[tableName].findMany({
+        where: nonLiveWhere,
+        orderBy: [{ created_at: "desc" }],
+      }),
+    ]);
 
-  return [
-    query,
-    {
+    // Merge results
+    const merged = [...liveResults, ...nonLiveResults];
+    const total = merged.length;
+    console.log(total);
+
+
+    // Slice for pagination
+    const start = (page - 1) * perPage;
+    const end = start + perPage;
+    const sliced = merged.slice(start, end);
+
+    const pagination = {
       current_page: page,
       per_page: perPage,
       total,
       last_page: Math.ceil(total / perPage),
-    },
-  ];
+    };
+
+    return [sliced, pagination];
+  } catch (err) {
+    return [
+      [],
+      {
+        current_page: 1,
+        per_page: 10,
+        total: 0,
+        last_page: 1,
+        error: err.message,
+      },
+    ];
+  }
 };
 
 function processClicks(
@@ -492,4 +541,83 @@ export function getPdfIds()
         4908,
         4915
     ];
+}
+
+
+export function getSelectedDatesQuery(query, column = "Created", year = 0, req) {
+  let selectedDates;
+
+  if (year !== 0) {
+    selectedDates = [year];
+  } else {
+    selectedDates = getSelectedDatesFilters(req);
+  }
+
+  if (selectedDates.length > 0) {
+    if (column === "registrering") {
+      return query.whereIn(
+        query.client.raw("YEAR(FROM_UNIXTIME(registrering))"),
+        selectedDates
+      );
+    }
+    return query.whereIn(
+      query.client.raw(`YEAR(${column})`),
+      selectedDates
+    );
+  }
+
+  return query;
+}
+
+export function getSelectedDatesFilters(req) {
+  const filters = req.session?.filters || { selected_date: [] };
+
+  if (req.query.selectedDates && req.query.selectedDates.trim() !== "") {
+    let selectedDates = req.query.selectedDates;
+
+    if (typeof selectedDates === "string") {
+      selectedDates = selectedDates
+        .split(",")
+        .map((d) => d.trim())
+        .filter((d) => d !== "");
+    }
+    return selectedDates;
+  }
+  else if (req.query.year && req.query.year !== "all") {
+    let year = req.query.year;
+
+    if (typeof year === "string") {
+      year = year
+        .split(",")
+        .map((d) => d.trim())
+        .filter((d) => d !== "");
+    }
+
+    if (Array.isArray(year)) {
+      return year.map((d) => parseInt(d, 10)).filter((n) => !isNaN(n));
+    }
+
+    return [parseInt(year, 10)];
+  }
+
+  let selectedDates = (filters.selected_date || []).map((d) => parseInt(d, 10));
+  selectedDates = selectedDates.filter((n) => !isNaN(n));
+
+  if (selectedDates.length > 0) {
+    return selectedDates;
+  }
+
+  return [];
+}
+
+export function getSelectedDatesMongoQuery(query, year = null) {
+  const selectedDates = getSelectedDatesFilters();
+
+  if (year !== null) {
+    return query.where("year").equals(year);
+  } else if (selectedDates.length > 0 && year === null) {
+    return query.where("year").in(selectedDates);
+  }
+
+  return query;
 }

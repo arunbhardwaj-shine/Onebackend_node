@@ -1,6 +1,68 @@
 import { validationResult } from "express-validator";
 import prisma from "../../../database/prisma/client.js";
 
+
+
+export const getAllYourOpinions = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (id) {
+      const question = await Question.findByPk(id, {
+        include: ["option"],
+      });
+
+      if (!question) return sendResponse(res, 404, "Question not found");
+
+      return sendResponse(res, 200, {
+        question,
+      });
+    }
+
+    let query = {
+      include: [
+        {
+          association: "userAnswers",
+          attributes: ["question_id", "user_id"],
+        },
+      ],
+    };
+
+    let [questions, pagination] = await getBaseSearchQuery(
+      req,
+      Question,
+      query,
+      ["question_title"]
+    );
+
+    for (let question of questions) {
+      const userIds = question.userAnswers.map((ua) => ua.user_id);
+      question.dataValues.user_answer_count =
+        (await getValidUserCount(userIds)) ?? 0;
+      delete question.dataValues.userAnswers;
+    }
+
+    return {
+      questions,
+      pagination,
+      filter: await getFilters(),
+    };
+  } catch (e) {
+    return sendResponse(res, 500, "An unexpected error occurred: " + e.message);
+  }
+};
+
+const getValidUserCount = async (userIds = []) => {
+  if (!userIds.length) return 0;
+
+  const userAnswers = await User.commonQuery()
+    .whereIn("id", userIds)
+    .pluck("id");
+
+  return userAnswers
+    ? userIds.filter((id) => userAnswers.includes(id)).length
+    : 0;
+};
 export const createOrUpdateYourOpinion = async (req) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -17,7 +79,7 @@ export const createOrUpdateYourOpinion = async (req) => {
   const { question_title, question_type, option } = req.body;
   const id = req.params.id ? parseInt(req.params.id, 10) : null;
   // const userId = req.body.frontendId || req.user?.id || 0;
-    const userId = 18207;
+    const userId = req.owner.authId;
 
   const result = await prisma.$transaction(async (tx) => {
     let question;

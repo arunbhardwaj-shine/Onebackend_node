@@ -22,7 +22,7 @@ export const getExpertOpinions = asyncHandler(async (req, res) => {
       ? sendResponse(res, 200, "Post retrieved", post)
       : sendResponse(res, 404, "Post not found");
   }
-  const { videos, pagination } = await videoService.getExpertOpinionsList(
+  const { videos, pagination } = await videoService.getExpertOpinions(
     req,
     userId
   );
