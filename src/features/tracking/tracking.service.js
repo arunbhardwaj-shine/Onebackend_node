@@ -252,6 +252,11 @@ export const makeLiveService = async (type, id) => {
       limit = 1;
       break;
 
+     case "podcast":
+      model = prisma.one_source_podcasts;
+      limit = 3;
+      break;
+
     default:
       return { status: 400, message: "Invalid type", data: null };
   }
