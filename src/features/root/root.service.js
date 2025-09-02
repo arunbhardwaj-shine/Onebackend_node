@@ -1,157 +1,412 @@
+import { ignoreIds } from "../../core/utils/helper.js";
 import { countryRegionMap } from "../../core/utils/variables/countryRegionMap.js";
 import prisma from "../../database/prisma/client.js";
 
+const regionMappings = {
+  Bolivia: "LATAM",
+  Argentina: "LATAM",
+  "United States": "US",
+  Thailand: "SEA",
+  Chile: "LATAM",
+  "Palestinian Territory, Occupied": "Other",
+  "Iran, Islamic Republic of": "Other",
+  Spain: "EU",
+  Hungary: "EE/CIS",
+  Germany: "EU",
+  Uruguay: "LATAM",
+  "Saudi Arabia": "MENA",
+  Paraguay: "LATAM",
+  "South Africa": "ZAF",
+  Kazakhstan: "EE/CIS",
+  Romania: "EE/CIS",
+  "United Arab Emirates": "MENA",
+  "Syrian Arab Republic": "MENA",
+  Sudan: "MENA",
+  Egypt: "MENA",
+  Bahrain: "MENA",
+  Lebanon: "MENA",
+  Malaysia: "SEA",
+  Lithuania: "EE/CIS",
+  Croatia: "EE/CIS",
+  France: "EU",
+  Poland: "EE/CIS",
+  Latvia: "EE/CIS",
+  "Russian Federation": "Russian Federation",
+  Nigeria: "African Group 1",
+  Netherlands: "EU",
+  Portugal: "EU",
+  Mexico: "Mexico",
+  "United Kingdom": "EU",
+  Italy: "EU",
+  Belarus: "EE/CIS",
+  Slovakia: "EE/CIS",
+  Colombia: "LATAM",
+  "Taiwan, Province of China": "Other",
+  Bulgaria: "EE/CIS",
+  Andorra: "Other",
+  "B&H": "EE/CIS",
+  "Costa Rica": "LATAM",
+  Peru: "LATAM",
+  Turkey: "TINBS",
+  Philippines: "SEA",
+  Indonesia: "SEA",
+  Canada: "Canada",
+  Brazil: "Brazil",
+  Austria: "EU",
+  Reunion: "Other",
+  Australia: "Other",
+  Singapore: "SEA",
+  Montenegro: "EE/CIS",
+  Iraq: "MENA",
+  "Sri Lanka": "TINBS",
+  Serbia: "EE/CIS",
+  Cuba: "LATAM",
+  Ukraine: "EE/CIS",
+  Azerbaijan: "EE/CIS",
+  Algeria: "African Group 1",
+  "Dominican Republic": "LATAM",
+  "New Caledonia": "Other",
+  Ecuador: "LATAM",
+  "Czech Republic": "EE/CIS",
+  Georgia: "EE/CIS",
+  Panama: "LATAM",
+  Japan: "Other",
+  Israel: "MENA",
+  Nicaragua: "LATAM",
+  Sweden: "EU",
+  Switzerland: "EU",
+  Kenya: "African Group 1",
+  "New Zealand": "Other",
+  India: "TINBS",
+  Bahamas: "LATAM",
+  "Viet Nam": "SEA",
+  Belgium: "EU",
+  Estonia: "EE/CIS",
+  "North Macedonia": "EE/CIS",
+  Jordan: "MENA",
+  Oman: "MENA",
+  Nepal: "TINBS",
+  Angola: "Other",
+  Albania: "EE/CIS",
+  Uzbekistan: "EE/CIS",
+  IBU: "Other",
+  Russia: "Russian Federation",
+  Afghanistan: "Other",
+  "American Samoa": "Other",
+  Anguilla: "Other",
+  Antarctica: "Other",
+  "Antigua and Barbuda": "Other",
+  Armenia: "Other",
+  Aruba: "Other",
+  Bangladesh: "TINBS",
+  Barbados: "LATAM",
+  Belize: "Other",
+  Benin: "African Group 1",
+  Bermuda: "Other",
+  Bhutan: "Other",
+  Botswana: "African Group 1",
+  "Bouvet Island": "Other",
+  "British Indian Ocean Territory": "Other",
+  "Brunei Darussalam": "Other",
+  "Burkina Faso": "African Group 1",
+  Burundi: "African Group 1",
+  Cambodia: "Other",
+  Cameroon: "African Group 1",
+  "Cape Verde": "Other",
+  "Cayman Islands": "Other",
+  "Central African Republic": "African Group 1",
+  Chad: "African Group 1",
+  China: "Other",
+  "Christmas Island": "Other",
+  "Cocos (Keeling) Islands": "Other",
+  Comoros: "African Group 1",
+  Congo: "African Group 1",
+  "Congo, The Democratic Republic of The": "African Group 1",
+  "Cook Islands": "Other",
+  "Cote D'ivoire": "African Group 1",
+  Cyprus: "Other",
+  Denmark: "EU",
+  Djibouti: "African Group 1",
+  Dominica: "Other",
+  "El Salvador": "LATAM",
+  "Equatorial Guinea": "Other",
+  Eritrea: "African Group 1",
+  Ethiopia: "African Group 1",
+  "Falkland Islands (Malvinas)": "Other",
+  "Faroe Islands": "Other",
+  Fiji: "Other",
+  Finland: "EU",
+  "French Guiana": "Other",
+  "French Polynesia": "Other",
+  "French Southern Territories": "Other",
+  Gabon: "African Group 1",
+  Gambia: "African Group 1",
+  Ghana: "African Group 1",
+  Gibraltar: "Other",
+  Greece: "EU",
+  Greenland: "Other",
+  Grenada: "Other",
+  Guadeloupe: "Other",
+  Guam: "Other",
+  Guatemala: "LATAM",
+  Guinea: "African Group 1",
+  "Guinea-bissau": "Other",
+  Guyana: "Other",
+  Haiti: "Other",
+  "Heard Island and Mcdonald Islands": "Other",
+  "Holy See (Vatican City State)": "Other",
+  Honduras: "LATAM",
+  "Hong Kong": "Other",
+  Iceland: "Other",
+  Ireland: "EU",
+  Jamaica: "LATAM",
+  Kiribati: "Other",
+  Korea: "Other",
+  Kosovo: "Other",
+  Kuwait: "MENA",
+  Kyrgyzstan: "Other",
+  "Lao People's Democratic Republic": "Other",
+  Lesotho: "African Group 1",
+  Liberia: "African Group 1",
+  "Libyan Arab Jamahiriya": "Other",
+  Liechtenstein: "Other",
+  Luxembourg: "Other",
+  Macao: "Other",
+  Madagascar: "African Group 1",
+  Malawi: "African Group 1",
+  Maldives: "Other",
+  Mali: "African Group 1",
+  Malta: "Other",
+  "Marshall Islands": "Other",
+  Martinique: "Other",
+  Mauritania: "African Group 1",
+  Mauritius: "Other",
+  Mayotte: "Other",
+  "Micronesia, Federated States of": "Other",
+  "Moldova, Republic of": "Other",
+  Monaco: "Other",
+  Mongolia: "Other",
+  Montserrat: "Other",
+  Mozambique: "Other",
+  Myanmar: "Other",
+  Namibia: "African Group 1",
+  Nauru: "Other",
+  "Netherlands Antilles": "Other",
+  Niger: "African Group 1",
+  Niue: "Other",
+  "Norfolk Island": "Other",
+  "Northern Mariana Islands": "Other",
+  Norway: "EU",
+  Nordic: "Other",
+  Pakistan: "MENA",
+  Palau: "Other",
+  "Papua New Guinea": "Other",
+  Pitcairn: "Other",
+  "Puerto Rico": "Other",
+  Qatar: "MENA",
+  Rwanda: "African Group 1",
+  "Saint Helena": "Other",
+  "Saint Kitts and Nevis": "Other",
+  "Saint Lucia": "Other",
+  "Saint Pierre and Miquelon": "Other",
+  "Saint Vincent and The Grenadines": "Other",
+  Samoa: "Other",
+  "San Marino": "Other",
+  "Sao Tome and Principe": "Other",
+  Senegal: "African Group 1",
+  Seychelles: "African Group 1",
+  "Sierra Leone": "African Group 1",
+  Slovenia: "EE/CIS",
+  "Solomon Islands": "Other",
+  Somalia: "African Group 1",
+  "South Georgia and The South Sandwich Islands": "Other",
+  Suriname: "Other",
+  "Svalbard and Jan Mayen": "Other",
+  Swaziland: "Other",
+  Tajikistan: "Other",
+  "Tanzania, United Republic of": "African Group 1",
+  "Timor-leste": "Other",
+  Togo: "African Group 1",
+  Tokelau: "Other",
+  Tonga: "Other",
+  "Trinidad and Tobago": "LATAM",
+  Tunisia: "African Group 1",
+  Turkmenistan: "Other",
+  "Turks and Caicos Islands": "Other",
+  Tuvalu: "Other",
+  Uganda: "African Group 1",
+  "United States Minor Outlying Islands": "Other",
+  Vanuatu: "Other",
+  Venezuela: "LATAM",
+  "Virgin Islands, British": "Other",
+  "Virgin Islands, U.S.": "Other",
+  "Wallis and Futuna": "Other",
+  "Western Sahara": "Other",
+  Yemen: "MENA",
+  Zambia: "African Group 1",
+  Zimbabwe: "African Group 1",
+  "Korea, Republic of": "Other",
+  "Korea, Democratic People's Republic of": "Other",
+  Libya: "African Group 1",
+  Morocco: "African Group 1",
+  "São Tomé and Príncipe": "African Group 1",
+  "South Sudan": "African Group 1",
+  Eswatini: "African Group 1",
+  Palestine: "MENA",
+  Curacao: "LATAM",
+};
 
 export const totalHcpNew = async (req) => {
- 
-    let year = null;
-    const requestYear = req.query.year ?? req.body.year ?? null;
-    if (requestYear && requestYear !== "All" && !isNaN(requestYear)) {
-      year = parseInt(requestYear);
+  let year = null;
+  const requestYear = req.query.year ?? req.body.year ?? null;
+  if (requestYear && requestYear !== "All" && !isNaN(requestYear)) {
+    year = parseInt(requestYear);
+  }
+
+  const currentYear = new Date().getFullYear();
+  if (year && (year > currentYear || year < 2022)) {
+    year = null;
+  }
+
+  // Query database with Prisma
+  let graphData = await prisma.cis_hcp_graph.findMany({
+    where: {
+      uploaded_by: 0,
+      ibu: "onesource_country",
+      month: { not: 0 },
+      ...(year ? { year: year } : {}),
+    },
+    orderBy: { id: "asc" },
+  });
+
+  // Handle month/year range
+  const startMonthYear = "2023-05";
+  let currentMonthYear = `${currentYear}-${String(
+    new Date().getMonth() + 1
+  ).padStart(2, "0")}`;
+
+  if (year && year < currentYear) {
+    currentMonthYear = `${year}-12`;
+  }
+
+  const startDate = new Date(startMonthYear + "-01");
+  const endDate = new Date(currentMonthYear + "-01");
+  const totalMonthsDifference =
+    (endDate.getFullYear() - startDate.getFullYear()) * 12 +
+    (endDate.getMonth() - startDate.getMonth());
+
+  const maxMonths = totalMonthsDifference >= 12 ? 11 : totalMonthsDifference;
+  const yearMonthArray = {};
+  let previousMonth = null;
+  let previousYear = null;
+
+  for (let offset = maxMonths; offset >= 0; offset--) {
+    const dt = new Date(endDate);
+    dt.setMonth(dt.getMonth() - offset);
+    const formatted = `${dt.getMonth() + 1}-${dt.getFullYear()}`;
+    yearMonthArray[formatted] = formatted;
+
+    if (offset === 11) {
+      const prev = new Date(endDate);
+      prev.setMonth(prev.getMonth() - (offset + 1));
+      previousMonth = prev.toLocaleString("en-US", { month: "short" });
+      previousYear = prev.getFullYear();
+    }
+  }
+
+  const monthLabels = {
+    12: "Dec",
+    11: "Nov",
+    10: "Oct",
+    9: "Sep",
+    8: "Aug",
+    7: "Jul",
+    6: "Jun",
+    5: "May",
+    4: "Apr",
+    3: "Mar",
+    2: "Feb",
+    1: "Jan",
+    2021: "2021",
+    2020: "2020",
+    2019: "2019",
+  };
+
+  let allData = {};
+  let totalRegionData = {};
+  let totalHeaderRegionData = {};
+  let allMonths = {};
+
+  const regions = getSelectedRegionsFilters(req) || [];
+  const countries = getSelectedCountriesFilters(req) || [];
+
+  for (const entry of graphData) {
+    const totalReaders = JSON.parse(entry.total_reader);
+    const formattedEntryMonth = `${entry.month}-${entry.year}`;
+
+    let monthKey, dataMonth;
+    if (!yearMonthArray[formattedEntryMonth]) {
+      monthKey = `${previousMonth}_${previousYear}`;
+      dataMonth = `Before ${previousMonth} (${previousYear})`;
+    } else {
+      monthKey = `${entry.month}_${entry.year}`;
+      dataMonth = `${monthLabels[entry.month]} (${entry.year})`;
     }
 
-    const currentYear = new Date().getFullYear();
-    if (year && (year > currentYear || year < 2022)) {
-      year = null;
-    }
+    allMonths[monthKey] = dataMonth;
+    allData[monthKey] = allData[monthKey] || {};
 
-    // Query database with Prisma
-    let graphData = await prisma.cis_hcp_graph.findMany({
-      where: {
-        uploaded_by: 0,
-        ibu: "onesource_country",
-        month: { not: 0 },
-        ...(year ? { year: year } : {}),
-      },
-      orderBy: { id: "asc" },
-    });
+    for (let [regionKey, data] of Object.entries(totalReaders)) {
+      if (regionKey === "EE/CIS") regionKey = "CEE/CIS";
+      if (regions.length && !regions.includes(regionKey)) continue;
 
-    // Handle month/year range
-    const startMonthYear = "2023-05";
-    let currentMonthYear = `${currentYear}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
+      allData[monthKey][regionKey] = allData[monthKey][regionKey] || {};
 
-    if (year && year < currentYear) {
-      currentMonthYear = `${year}-12`;
-    }
+      for (let [readerKey, value] of Object.entries(data)) {
+        if (countries.length && !countries.includes(readerKey)) continue;
 
-    const startDate = new Date(startMonthYear + "-01");
-    const endDate = new Date(currentMonthYear + "-01");
-    const totalMonthsDifference =
-      (endDate.getFullYear() - startDate.getFullYear()) * 12 +
-      (endDate.getMonth() - startDate.getMonth());
-
-    const maxMonths = totalMonthsDifference >= 12 ? 11 : totalMonthsDifference;
-    const yearMonthArray = {};
-    let previousMonth = null;
-    let previousYear = null;
-
-    for (let offset = maxMonths; offset >= 0; offset--) {
-      const dt = new Date(endDate);
-      dt.setMonth(dt.getMonth() - offset);
-      const formatted = `${dt.getMonth() + 1}-${dt.getFullYear()}`;
-      yearMonthArray[formatted] = formatted;
-
-      if (offset === 11) {
-        const prev = new Date(endDate);
-        prev.setMonth(prev.getMonth() - (offset + 1));
-        previousMonth = prev.toLocaleString("en-US", { month: "short" });
-        previousYear = prev.getFullYear();
+        allData[monthKey][regionKey][readerKey] =
+          (allData[monthKey][regionKey][readerKey] || 0) + value;
       }
     }
+  }
 
-    const monthLabels = {
-      12: "Dec",
-      11: "Nov",
-      10: "Oct",
-      9: "Sep",
-      8: "Aug",
-      7: "Jul",
-      6: "Jun",
-      5: "May",
-      4: "Apr",
-      3: "Mar",
-      2: "Feb",
-      1: "Jan",
-      2021: "2021",
-      2020: "2020",
-      2019: "2019",
+  for (const [monthKey, regionData] of Object.entries(allData)) {
+    totalRegionData[monthKey] = totalRegionData[monthKey] || {
+      Category: allMonths[monthKey],
     };
 
-    let allData = {};
-    let totalRegionData = {};
-    let totalHeaderRegionData = {};
-    let allMonths = {};
+    for (const [regionKey, countryData] of Object.entries(regionData)) {
+      if (regions.length && !regions.includes(regionKey)) continue;
 
-    const regions = getSelectedRegionsFilters(req) || [];
-    const countries = getSelectedCountriesFilters(req) || [];
+      totalRegionData[monthKey][regionKey] =
+        totalRegionData[monthKey][regionKey] || 0;
+      totalHeaderRegionData[regionKey] = totalHeaderRegionData[regionKey] || 0;
 
-    for (const entry of graphData) {
-      const totalReaders = JSON.parse(entry.total_reader);
-      const formattedEntryMonth = `${entry.month}-${entry.year}`;
-
-      let monthKey, dataMonth;
-      if (!yearMonthArray[formattedEntryMonth]) {
-        monthKey = `${previousMonth}_${previousYear}`;
-        dataMonth = `Before ${previousMonth} (${previousYear})`;
-      } else {
-        monthKey = `${entry.month}_${entry.year}`;
-        dataMonth = `${monthLabels[entry.month]} (${entry.year})`;
-      }
-
-      allMonths[monthKey] = dataMonth;
-      allData[monthKey] = allData[monthKey] || {};
-
-      for (let [regionKey, data] of Object.entries(totalReaders)) {
-        if (regionKey === "EE/CIS") regionKey = "CEE/CIS";
-        if (regions.length && !regions.includes(regionKey)) continue;
-
-        allData[monthKey][regionKey] = allData[monthKey][regionKey] || {};
-
-        for (let [readerKey, value] of Object.entries(data)) {
-          if (countries.length && !countries.includes(readerKey)) continue;
-
-          allData[monthKey][regionKey][readerKey] =
-            (allData[monthKey][regionKey][readerKey] || 0) + value;
-        }
+      for (const count of Object.values(countryData)) {
+        totalRegionData[monthKey][regionKey] += count;
+        totalHeaderRegionData[regionKey] += count;
       }
     }
+  }
 
-    for (const [monthKey, regionData] of Object.entries(allData)) {
-      totalRegionData[monthKey] = totalRegionData[monthKey] || {
-        Category: allMonths[monthKey],
-      };
+  totalHeaderRegionData["Total"] = Object.values(totalHeaderRegionData).reduce(
+    (a, b) => a + b,
+    0
+  );
 
-      for (const [regionKey, countryData] of Object.entries(regionData)) {
-        if (regions.length && !regions.includes(regionKey)) continue;
-
-        totalRegionData[monthKey][regionKey] =
-          totalRegionData[monthKey][regionKey] || 0;
-        totalHeaderRegionData[regionKey] = totalHeaderRegionData[regionKey] || 0;
-
-        for (const count of Object.values(countryData)) {
-          totalRegionData[monthKey][regionKey] += count;
-          totalHeaderRegionData[regionKey] += count;
-        }
-      }
-    }
-
-    totalHeaderRegionData["Total"] = Object.values(totalHeaderRegionData).reduce(
-      (a, b) => a + b,
-      0
-    );
-
-    return {
-      message:"HCPs Analytics fetched successfully.",
-      status: 200,
-      data: {
-        totalHeaderRegionData,
-        totalRegionData: Object.fromEntries(
-          Object.entries(totalRegionData).reverse()
-        ),
-        allMonths: Object.keys(allMonths),
-        allowedRegions: regions,
-      },
-    };
+  return {
+    message: "HCPs Analytics fetched successfully.",
+    status: 200,
+    data: {
+      totalHeaderRegionData,
+      totalRegionData: Object.fromEntries(
+        Object.entries(totalRegionData).reverse()
+      ),
+      allMonths: Object.keys(allMonths),
+      allowedRegions: regions,
+    },
+  };
 };
 
 function getSelectedRegionsFilters(req) {
@@ -166,11 +421,7 @@ function getSelectedRegionsFilters(req) {
   return filter.selected_region;
 }
 
-
 function getSelectedCountriesFilters(req) {
- 
-
-
   let filter = req.body?.filter || { selected_countries: [] };
   let selectedCountries = req.body?.filter?.countries ?? null;
   let selectedRegions = req.body?.filter?.regions ?? null;
@@ -184,15 +435,17 @@ function getSelectedCountriesFilters(req) {
     if (!selectedRegions || !selectedRegions.length) {
       selectedRegions = Array.from(
         new Set(
-          selectedCountries
-            .map((c) => countryRegionMap[c])
-            .filter((r) => !!r)
+          selectedCountries.map((c) => countryRegionMap[c]).filter((r) => !!r)
         )
       );
       req.body.filter.regions = selectedRegions;
     }
     return selectedCountries;
-  } else if ((!selectedCountries || !selectedCountries.length) && selectedRegions && selectedRegions.length) {
+  } else if (
+    (!selectedCountries || !selectedCountries.length) &&
+    selectedRegions &&
+    selectedRegions.length
+  ) {
     // derive countries from selected regions
     const countries = Object.keys(countryRegionMap).filter((c) =>
       selectedRegions.includes(countryRegionMap[c])
@@ -203,20 +456,15 @@ function getSelectedCountriesFilters(req) {
   return filter.selected_countries;
 }
 
-
 export const countryRegistrationV2 = async (req, res) => {
   try {
-      const countries = await  getSelectedCountriesFilters(req) || [];
-    const regions = await getSelectedRegionsFilters(req) || [];
+    const countries = (await getSelectedCountriesFilters(req)) || [];
+    const regions = (await getSelectedRegionsFilters(req)) || [];
 
     let year = null;
     const requestedYear = req.body.year;
 
-    if (
-      requestedYear &&
-      requestedYear !== "All" &&
-      !isNaN(requestedYear)
-    ) {
+    if (requestedYear && requestedYear !== "All" && !isNaN(requestedYear)) {
       year = parseInt(requestedYear, 10);
     }
 
@@ -352,7 +600,9 @@ export const countryRegistrationV2 = async (req, res) => {
     }
 
     // process each country
-    for (const [countryKey, countryArray] of Object.entries(countryDataArrays)) {
+    for (const [countryKey, countryArray] of Object.entries(
+      countryDataArrays
+    )) {
       if (totalReadersByCountry[countryKey]) {
         for (const entry of graphData) {
           let decodedData = JSON.parse(entry.total_reader);
@@ -363,15 +613,18 @@ export const countryRegistrationV2 = async (req, res) => {
           }
 
           if (decodedData[countryKey]) {
-            for (const [key, value] of Object.entries(decodedData[countryKey])) {
+            for (const [key, value] of Object.entries(
+              decodedData[countryKey]
+            )) {
               if (countries.length > 0 && !countries.includes(key)) {
                 continue;
               }
 
               if (value !== 0) {
-                const percentage = Math.round(
-                  (value * 100) / totalReadersByCountry[countryKey] * 100
-                ) / 100;
+                const percentage =
+                  Math.round(
+                    ((value * 100) / totalReadersByCountry[countryKey]) * 100
+                  ) / 100;
 
                 countryArray.data.push([key, value]);
                 countryArray.categories.push(key);
@@ -401,96 +654,98 @@ export const countryRegistrationV2 = async (req, res) => {
 };
 
 export const calculateUserRegionStatsService = async () => {
-  const startDate = new Date("2023-05-01");
- 
-  // First query all timeline users after 2023-05-01
-  const timelineUsers = await prisma.timeline_reader.findMany({
-    where: {
-      Created: { gt: startDate },
-    },
-    orderBy: { Created: "desc" },
-    select: {
-      id: true,
-      Created: true,
-      users: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          country: true,
-        },
-      },
-    },
-  });
- 
-  // ---- function to count users by region ----
-  const getRegionCounts = (users) => {
-    const regionUserCounts = {};
-    Object.values(countryRegionMap).forEach((region) => {
-      if (!regionUserCounts[region]) regionUserCounts[region] = {};
-    });
- 
-    users.forEach((userData) => {
-      const user = userData.users;
-      let region = "Other";
-      if (countryRegionMap[user?.country]) {
-        region = countryRegionMap[user.country];
-      }
- 
-      let country = user?.country || "Unknown";
-      if (country === "0" || country === "") country = "Unknown";
- 
-      if (!regionUserCounts[region][country]) {
-        regionUserCounts[region][country] = 0;
-      }
-      regionUserCounts[region][country]++;
-    });
- 
-    return regionUserCounts;
-  };
- 
-  // Save first overall data
-  const overallCounts = getRegionCounts(timelineUsers);
-  await saveOrUpdateGraphData(overallCounts, 0, 0);
- 
-  // Loop month by month
-  let month = new Date("2023-05-01");
-  const end = new Date();
- 
-  while (month < end) {
-    const checkMonth = month.getMonth() + 1; // 1-12
-    const checkYear = month.getFullYear();
- 
-    const monthUsers = await prisma.timeline_reader.findMany({
-      where: {
-        Created: {
-          gte: new Date(checkYear, checkMonth - 1, 1),
-          lt: new Date(checkYear, checkMonth, 1),
-        },
-      },
-      orderBy: { Created: "desc" },
-      select: {
-        id: true,
-        Created: true,
-        users: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            country: true,
-          },
-        },
-      },
-    });
- 
-    const monthCounts = getRegionCounts(monthUsers);
-    await saveOrUpdateGraphData(monthCounts, checkMonth, checkYear);
- 
-    month.setMonth(month.getMonth() + 1);
+  const ignoreList = await ignoreIds();
+
+  // first run for overall data (0,0)
+  let users = await commonQuery(ignoreList);
+  let regionUserCounts = buildRegionStats(users);
+  await saveOrUpdateGraphData(regionUserCounts, 0, 0);
+
+  // monthly breakdown
+  let start = new Date("2023-05-01");
+  let end = new Date();
+  let monthCursor = new Date(start);
+
+  while (monthCursor < end) {
+    const year = monthCursor.getFullYear();
+    const month = monthCursor.getMonth() + 1;
+
+    let usersByMonth = await commonQuery(ignoreList, year, month);
+    let regionUserCountsByMonth = buildRegionStats(usersByMonth);
+
+    await saveOrUpdateGraphData(regionUserCountsByMonth, month, year);
+
+    monthCursor.setMonth(monthCursor.getMonth() + 1);
   }
+
+  return { status: 200, message: "data inserted", data: "done" };
 };
- 
-// ---- Helper to save graph data ----
+
+// helper to build stats (similar to PHP loops)
+const buildRegionStats = (users) => {
+  // init
+  let regionUserCounts = {};
+  Object.values(regionMappings).forEach((region) => {
+    regionUserCounts[region] = {};
+  });
+
+  let userRegionStats = {};
+
+  for (let user of users) {
+    let tempRegion = "Other";
+    if (regionMappings[user.country]) {
+      tempRegion = regionMappings[user.country];
+    }
+    let tempCountry =
+      user.country === "0" || user.country === "" ? "Unknown" : user.country;
+
+    if (!userRegionStats[tempRegion]) userRegionStats[tempRegion] = {};
+    if (!userRegionStats[tempRegion][tempCountry])
+      userRegionStats[tempRegion][tempCountry] = 0;
+
+    userRegionStats[tempRegion][tempCountry]++;
+  }
+
+  for (let region in userRegionStats) {
+    for (let country in userRegionStats[region]) {
+      regionUserCounts[region][country] = userRegionStats[region][country];
+    }
+  }
+
+  return regionUserCounts;
+};
+
+// const buildRegionStats = (users) => {
+//   let regionUserCounts = {};
+
+//   // 1. Initialize with all regions and countries = 0
+//   Object.entries(regionMappings).forEach(([country, region]) => {
+//     if (!regionUserCounts[region]) {
+//       regionUserCounts[region] = {};
+//     }
+//     regionUserCounts[region][country] = 0;
+//   });
+
+//   // 2. Count users
+//   for (let user of users) {
+//     let tempRegion = regionMappings[user.country] || "Other";
+//     let tempCountry =
+//       user.country === "0" || user.country === "" ? "Unknown" : user.country;
+
+//     if (!regionUserCounts[tempRegion]) {
+//       regionUserCounts[tempRegion] = {};
+//     }
+//     if (regionUserCounts[tempRegion][tempCountry] === undefined) {
+//       regionUserCounts[tempRegion][tempCountry] = 0;
+//     }
+
+//     regionUserCounts[tempRegion][tempCountry]++;
+//   }
+
+//   return regionUserCounts;
+// };
+
+
 const saveOrUpdateGraphData = async (regionUserCounts, month, year) => {
   const existing = await prisma.cis_hcp_graph.findFirst({
     where: {
@@ -501,7 +756,7 @@ const saveOrUpdateGraphData = async (regionUserCounts, month, year) => {
       uploaded_by: "18207",
     },
   });
- 
+
   if (existing) {
     await prisma.cis_hcp_graph.update({
       where: { id: existing.id },
@@ -521,4 +776,39 @@ const saveOrUpdateGraphData = async (regionUserCounts, month, year) => {
       },
     });
   }
+};
+
+const commonQuery = async (ignoreList, year = null, month = null) => {
+  let dateFilter = "";
+  if (year && month) {
+    dateFilter = ` AND YEAR(tr.\`Created\`) = ${year} AND MONTH(tr.\`Created\`) = ${month}`;
+  }
+
+  const query = `
+    SELECT u.id AS user_id, u.country, u.email, u.name, tr.Created
+    FROM users u
+    JOIN (
+      SELECT tr1.*
+      FROM timeline_reader tr1
+      JOIN (
+        SELECT user_id, MAX(id) AS max_id
+        FROM timeline_reader
+        WHERE app_used LIKE 'onesource'
+        GROUP BY user_id
+      ) t2 ON tr1.id = t2.max_id
+    ) tr ON tr.user_id = u.id
+    WHERE tr.app_used LIKE 'onesource'
+      AND u.country != ''
+      AND u.country != '0'
+      AND u.email NOT LIKE '%@octapharma%'
+      AND u.email NOT LIKE '%shinedezign%'
+      AND u.email NOT LIKE '%docintel%'
+      AND u.email NOT LIKE '%julien%'
+      AND tr.\`Created\` != '0000-00-00 00:00:00'
+      AND u.id NOT IN (${ignoreList.join(",")})
+      ${dateFilter}
+    ORDER BY tr.Created DESC
+  `;
+
+  return await prisma.$queryRawUnsafe(query);
 };

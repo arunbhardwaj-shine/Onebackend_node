@@ -15,7 +15,7 @@ import promotionsRouter from "../features/tracking/promotion/promotion.router.js
 import rndRouter from "../features/rnd/rnd.router.js";
 import trackingRouter from "../features/tracking/tracking.router.js";
 import symposiumRouter from "../features/highlights/symposium/symposium.router.js";
-import globalRouter from "../features/root/root.router.js";
+import rootRouter from "../features/root/root.router.js";
 import { informedAuthMiddleware } from "../core/middlewares/auth.js";
 import cronsRouter from "../features/crons/router.js";
 
@@ -33,6 +33,7 @@ router.use("/your-opinions", informedAuthMiddleware, yourOpinionsRouter);
 router.use("/events", informedAuthMiddleware, eventsRouter);
 router.use("/symposium", informedAuthMiddleware, symposiumRouter);
 router.use("/rnd", informedAuthMiddleware, rndRouter);
+router.use("/root", informedAuthMiddleware, rootRouter);
 // /Onesource frontend apis
 router.use("/promotions",  promotionsRouter);
 router.use("/auth",  authRouter);
