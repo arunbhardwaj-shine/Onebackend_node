@@ -1,4 +1,4 @@
-import { ignoreIds } from "../../core/utils/helper.js";
+// import { ignoreIds } from "../../core/utils/helper.js";
 import { countryRegionMap } from "../../core/utils/variables/countryRegionMap.js";
 import prisma from "../../database/prisma/client.js";
 
@@ -658,6 +658,7 @@ export const calculateUserRegionStatsService = async () => {
 
   // first run for overall data (0,0)
   let users = await commonQuery(ignoreList);
+
   let regionUserCounts = buildRegionStats(users);
   await saveOrUpdateGraphData(regionUserCounts, 0, 0);
 
@@ -745,7 +746,6 @@ const buildRegionStats = (users) => {
 //   return regionUserCounts;
 // };
 
-
 const saveOrUpdateGraphData = async (regionUserCounts, month, year) => {
   const existing = await prisma.cis_hcp_graph.findFirst({
     where: {
@@ -785,30 +785,163 @@ const commonQuery = async (ignoreList, year = null, month = null) => {
   }
 
   const query = `
-    SELECT u.id AS user_id, u.country, u.email, u.name, tr.Created
-    FROM users u
+  SELECT DISTINCT u.id AS user_id, u.country, u.email, u.name, tr.Created
+  FROM users u
+  JOIN (
+    SELECT tr1.*
+    FROM timeline_reader tr1
     JOIN (
-      SELECT tr1.*
-      FROM timeline_reader tr1
-      JOIN (
-        SELECT user_id, MAX(id) AS max_id
-        FROM timeline_reader
-        WHERE app_used LIKE 'onesource'
-        GROUP BY user_id
-      ) t2 ON tr1.id = t2.max_id
-    ) tr ON tr.user_id = u.id
-    WHERE tr.app_used LIKE 'onesource'
-      AND u.country != ''
-      AND u.country != '0'
-      AND u.email NOT LIKE '%@octapharma%'
-      AND u.email NOT LIKE '%shinedezign%'
-      AND u.email NOT LIKE '%docintel%'
-      AND u.email NOT LIKE '%julien%'
-      AND tr.\`Created\` != '0000-00-00 00:00:00'
-      AND u.id NOT IN (${ignoreList.join(",")})
-      ${dateFilter}
-    ORDER BY tr.Created DESC
-  `;
+      SELECT user_id, MAX(id) AS max_id
+      FROM timeline_reader
+      WHERE app_used LIKE 'onesource'
+      GROUP BY user_id
+    ) t2 ON tr1.id = t2.max_id
+  ) tr ON tr.user_id = u.id
+  WHERE tr.app_used LIKE 'onesource'
+    AND u.country != ''
+    AND u.country != '0'
+    AND u.email NOT LIKE '%@octapharma%'
+    AND u.email NOT LIKE '%shinedezign%'
+    AND u.email NOT LIKE '%docintel%'
+    AND u.email NOT LIKE '%julien%'
+    AND tr.Created != '0000-00-00 00:00:00'
+    AND u.id NOT IN (${ignoreList.join(",")})
+    ${dateFilter}
+  ORDER BY tr.Created DESC
+`;
 
   return await prisma.$queryRawUnsafe(query);
+};
+
+// export const ignoreIds = async () => {
+//   const ALL_CIS_IDS = [
+//     29836198, 2147494219, 2147494218, 2147494217, 2147498474, 22899,
+//   ];
+//   const userStatusFilter = [1, 3, 4, 5];
+
+//   // Fetch profileIds
+//   let profileQuery = await prisma.profiles.findMany({
+//     where: {
+//       created_by: { in: ALL_CIS_IDS },
+//       webinar_event_id: 0,
+//        user_status: { in: userStatusFilter }
+//     },
+//     select: { user_id: true },
+//   });
+
+//   const profileIds = [...new Set(profileQuery.map((p) => Number(p.user_id)))].filter(Boolean); // unique IDs
+//   // console.log(profileIds?.length)
+// // return profileIds
+//   // If no profileIds, fallback to dummy id
+//   const userIdsResult = await prisma.users.findMany({
+//     where: {
+//       id: { in:  profileIds},
+//     },
+//     select: { id: true, pharma_country: true },
+//   });
+
+//   const userIds = userIdsResult.map((u) => u.id);
+// // return userIds;
+//   // Merge with hardcoded IDs
+//   return [
+//     ...profileIds,
+//     2147501158, 2147518406, 2147532264, 2147501106, 2147532412, 2147528355,
+//     2147530520, 2147530480, 2147530479, 2147530478, 2147528353, 2147528347,
+//     2147528345, 2147528335, 2147487329, 2147528333, 2147528283, 2147528291,
+//     2147518423, 2147528258, 2147528255, 2147528274, 2147528275, 2147528276,
+//     2147528277, 2147528278, 29510, 29837060, 2147532266, 2147528327, 2147528312,
+//     2147528295, 2147528260, 2147528257, 2147528235, 2147528252, 2147528257,
+//     2147528260, 2147528272, 2147528273, 2147528290, 2147528292, 2147528295,
+//     2147528296, 2147528301, 2147528302, 2147528303, 2147528312, 2147528313,
+//     2147528348, 2147528363, 296646,
+//   ];
+// };
+
+export const ignoreIds = async () => {
+  const ALL_CIS_IDS = [
+    29836198, 2147494219, 2147494218, 2147494217, 2147498474, 22899,
+  ];
+  const userStatusFilter = [1, 3, 4, 5];
+
+  // Fetch profileIds
+  let profileQuery = await prisma.profiles.findMany({
+    where: {
+      created_by: { in: ALL_CIS_IDS },
+      webinar_event_id: 0,
+      user_status: { in: userStatusFilter },
+    },
+    select: { user_id: true },
+  });
+
+  const profileIds = [
+    ...new Set(profileQuery.map((p) => Number(p.user_id))),
+  ].filter(Boolean); // unique IDs
+  // console.log(profileIds?.length)
+  // return profileIds
+  // If no profileIds, fallback to dummy id
+  const userIdsResult = await prisma.users.findMany({
+    where: {
+      id: { in: profileIds },
+    },
+    select: { id: true, pharma_country: true },
+  });
+
+  const userIds = userIdsResult.map((u) => u.id);
+  // return userIds;
+  // Merge with hardcoded IDs
+  return [
+    ...userIds,
+    2147501158,
+    2147518406,
+    2147532264,
+    2147501106,
+    2147532412,
+    2147528355,
+    2147530520,
+    2147530480,
+    2147530479,
+    2147530478,
+    2147528353,
+    2147528347,
+    2147528345,
+    2147528335,
+    2147487329,
+    2147528333,
+    2147528283,
+    2147528291,
+    2147518423,
+    2147528258,
+    2147528255,
+    2147528274,
+    2147528275,
+    2147528276,
+    2147528277,
+    2147528278,
+    29510,
+    29837060,
+    2147532266,
+    2147528327,
+    2147528312,
+    2147528295,
+    2147528260,
+    2147528257,
+    2147528235,
+    2147528252,
+    2147528257,
+    2147528260,
+    2147528272,
+    2147528273,
+    2147528290,
+    2147528292,
+    2147528295,
+    2147528296,
+    2147528301,
+    2147528302,
+    2147528303,
+    2147528312,
+    2147528313,
+    2147528348,
+    2147528363,
+    296646,
+  ];
 };
