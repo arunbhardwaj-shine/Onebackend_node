@@ -16,3 +16,10 @@ export const calculateUserRegionStats = asyncHandler(async (req, res) => {
   const result = await globalApiService.calculateUserRegionStatsService();
   return sendResponse(res, 200, "data inserted", result);
 });
+
+export const getDashboardData = asyncHandler(async (req, res) => {
+  const createdBy = req.body.user_id; 
+  const data = await globalApiService.getDashboardDataService(createdBy);
+
+  return sendResponse(res, 200, "Dashboard analytics fetched successfully.", data);
+});

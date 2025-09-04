@@ -945,3 +945,36 @@ export const ignoreIds = async () => {
     296646,
   ];
 };
+
+
+
+
+
+// Dashboard APIs And Cron
+
+export const getDashboardDataService = async (createdBy) => {
+  const result = await prisma.cis_graph_data.findFirst({
+    where: {
+      graph_name: "dashboard_analytics",
+      send_by: createdBy,
+    },
+  });
+
+  if (!result) return null;
+
+  // ✅ Fix graph_data formatting
+  let parsedGraphData = null;
+  try {
+    parsedGraphData =
+      typeof result.graph_data === "string"
+        ? JSON.parse(result.graph_data)
+        : result.graph_data;
+  } catch (err) {
+    console.error("Error parsing graph_data:", err);
+  }
+
+  return {
+    ...result,
+    graph_data: parsedGraphData,
+  };
+};
