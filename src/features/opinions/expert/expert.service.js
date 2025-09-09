@@ -55,11 +55,25 @@ export const getExpertOpinions = async (req, res) => {
       return { success: true, status: 200, data: video };
     }
 
-    const [videosRaw, pagination] = await getBaseSearchQuery(
-      req,
-      "one_source_videos",
-      ["heading"]
-    );
+    const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"]);
+    const select = {
+      id: true,
+      heading: true,
+      sub_heading: true,
+      video_url: true,
+      poster_url: true,
+      video_duration: true,
+      created_at: true,
+    };
+
+    const [videosRaw,total] = await Promise.all([ prisma.one_source_videos.findMany({
+      where,
+      select,
+      ...pagination,
+    }),
+    prisma.one_source_videos.count({ where }),
+  ]);
+
     const videoIds = videosRaw.map(v => v.id);
     let activity = await VideoTracking.find({ action: "Expert opinions", article_id: { $in: videoIds } })
     const userIds = [...new Set(activity.map(a => a.user_id))];
@@ -128,7 +142,12 @@ export const getExpertOpinions = async (req, res) => {
       };
     });
 
-    return { videos, pagination };
+    return { videos,   pagination: {
+      current_page: meta.page,
+      per_page: meta.perPage,
+      total,
+      last_page: Math.ceil(total / meta.perPage),
+    }, };
   } catch (err) {
     return {
       success: false,

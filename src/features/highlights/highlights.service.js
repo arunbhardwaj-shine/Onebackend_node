@@ -22,7 +22,9 @@ const highlightSelect = {
 };
 
 const getContentId = (attach_content) =>
-  attach_content && Number(attach_content) !== 0 ? Number(attach_content) : null;
+  attach_content && Number(attach_content) !== 0
+    ? Number(attach_content)
+    : null;
 
 const getPdf = (attach_content) =>
   attach_content
@@ -71,9 +73,31 @@ export const getPostById = async (id, userId) => {
 
 export const getAllHighlights = async (req, userId) => {
   const sectionType = req.header("type") === "library" ? 1 : 0;
-  const [posts, pagination] = await getBaseSearchQuery(req, "highlight", [
-    "heading",
-  ],{ section_type: sectionType });
+  const select = {
+    id: true,
+    position: true,
+    heading: true,
+    sub_heading: true,
+    image_url: true,
+    highlight_type: true,
+    attach_content: true,
+    live_status: true,
+    created_at: true,
+  };
+  const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
+    section_type: sectionType,
+  });
+  // console.log({ where, pagination, meta });
+  const [posts, total] = await prisma.$transaction([
+    prisma.highlight.findMany({
+      select: select,
+      where,
+      orderBy: { created_at: "desc" },
+      ...pagination,
+    }),
+    prisma.highlight.count({ where }),
+  ]);
+
   const stats = await getTopViewedItem(posts, "Highlights");
 
   const mapped = await Promise.all(
@@ -85,7 +109,15 @@ export const getAllHighlights = async (req, userId) => {
     )
   );
 
-  return { posts: mapped, pagination };
+  return {
+    posts: mapped,
+    pagination: {
+      current_page: meta.page,
+      per_page: meta.perPage,
+      total,
+      last_page: Math.ceil(total / meta.perPage),
+    },
+  };
 };
 
 export const createOrUpdateHighlight = async (req, data, id, userId) => {

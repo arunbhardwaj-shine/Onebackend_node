@@ -56,7 +56,6 @@ export const informedAuthMiddleware = async (req, res, next) => {
           groupId: decoded?.groupId,
           passwordId: decoded?.passwordId,
         };
-        console.log(req.owner);
 
         next();
       }
