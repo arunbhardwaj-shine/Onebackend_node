@@ -17,18 +17,17 @@ import {
   getTotalDays,
 } from "./eventService.js";
 // Shared utility function for event processing
-const processEvent = async (event) => {
+const processEvent = async (event,allCountsData,groupedCounts) => {
   const startTime = event.start_time.toISOString().slice(11, 16);
   const endTime = event.end_time.toISOString().slice(11, 16);
   const formattedDate = dayjs(event.date).format("YYYY-MM-DD");
   const formattedEndDate = dayjs(event.end_date).format("YYYY-MM-DD");
-
-  const eventData = await getTopViewedItem([event], "Event");
+  // const eventData = await getTopViewedItem([event], "Event");
 
   return {
     ...event,
-    totalUniqueViews: eventData.groupedCounts[event.id] || 0,
-    totalViews: eventData.allCountsData[event.id] || 0,
+    totalUniqueViews: groupedCounts || 0,
+    totalViews: allCountsData || 0,
     image_url: getImageUrl(event.image_url, "event_images"),
     event_image: getImageUrl(event.image_url, "event_images"),
     thumbnail: getImageUrl(event.image_url, "event_images"),
@@ -61,34 +60,16 @@ export const getEventById = (id, ownerId) =>
   });
 
 export const getAllEvents = async (req, ownerId) => {
-  const search = req.query.q || "";
-  const eventsQuery = await prisma.one_source_events.findMany({
-    select: {
-      id: true,
-      user_id: true,
-      heading: true,
-      created_at: true,
-      end_date: true,
-      image_url: true,
-      date: true,
-      start_time: true,
-      end_time: true,
-      timezone: true,
-      live_status: true,
-      mode: true,
-      address: true,
-      poster_url: true,
-    },
-    where: {
-      ...(!!search && { OR: [{ heading: { contains: search } }] }),
-      user_id: ownerId,
-    },
-  });
+   const [events, pagination] = await getBaseSearchQuery(
+        req,
+        "one_source_events",
+        ["heading"]
+      );
+  const trackingData = await getTopViewedItem(events, "Event");
 
-  const [events, pagination] = await getBaseSearchQuery(req, eventsQuery, [
-    "heading",
-  ]);
-  const updatedEvents = await Promise.all(events.map(processEvent));
+  const updatedEvents = await Promise.all(events.map(async(event) => {
+    return processEvent(event, trackingData.allCountsData[event.id], trackingData.groupedCounts[event.id]);
+  }));
 
   return { events: updatedEvents, pagination };
 };

@@ -5,7 +5,7 @@ import { softDeleteAndTimestamps } from "../../core/extensions/softDelete.js";
 
 
 const prisma = new PrismaClient({
-  log: ["query", "info", "warn", "error"],
+  // log: ["query", "info", "warn", "error"],
 })
   .$extends(userExtension)
   .$extends(softDeleteAndTimestamps);

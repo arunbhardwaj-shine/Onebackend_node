@@ -16,24 +16,38 @@ export function getImageUrl(path, folderName) {
   )}`;
 }
 
-export const getBaseSearchQuery = async (req, tableName, searchColumns = []) => {
+export const getBaseSearchQuery = async (
+  req,
+  tableName,
+  searchColumns = [],
+  extraWhere = {}
+) => {
   try {
     let page = Math.max(parseInt(req.query.page) || 1, 1);
     let perPage = Math.max(parseInt(req.query.per_page) || 10, 10);
 
     if (req.query.download === "true") {
       page = 1;
-      perPage = 1000000;
+      perPage = 1000000; // large download
     }
+
     const search = req.query.q || "";
     const filter = req.query.filter ? JSON.parse(req.query.filter) : {};
-    const sortColumn = tableName === "one_source_events" ? "date" : "created_at";
-    const baseWhere = {};
+
+    const sortColumn =
+      tableName === "one_source_events" ? "date" : "created_at";
+
+    const baseWhere = {
+      ...extraWhere,
+      user_id: req.owner?.authId || 0,
+    };
+
     if (search && searchColumns.length > 0) {
-      baseWhere.OR = searchColumns.map(col => ({
+      baseWhere.OR = searchColumns.map((col) => ({
         [col]: { contains: search, mode: "insensitive" },
       }));
     }
+
     if (filter && Object.keys(filter).length > 0) {
       Object.entries(filter).forEach(([key, val]) => {
         if (val !== null && val !== "") {
@@ -41,50 +55,67 @@ export const getBaseSearchQuery = async (req, tableName, searchColumns = []) => 
         }
       });
     }
-    let liveWhere = null;
-    let nonLiveWhere = { ...baseWhere };
 
-    if ("mode" in prisma[tableName].fields) {
-      liveWhere = { ...baseWhere, mode: 1 ,user_id: req.owner?.authId || 0};
-      nonLiveWhere = { ...baseWhere, mode: { not: 1 }, user_id: req.owner?.authId || 0 };
-    } else if ("live_status" in prisma[tableName].fields) {
-      liveWhere = { ...baseWhere, live_status: 1 , user_id: req.owner?.authId || 0 };
-      nonLiveWhere = { ...baseWhere, live_status: { not: 1 }, user_id: req.owner?.authId || 0 };
-    }
-
-    
-    const [liveResults, nonLiveResults] = await Promise.all([
-      liveWhere
-        ? prisma[tableName].findMany({
-            where: liveWhere,
-            orderBy: [{ created_at: "desc" }],
-          })
-        : [],
-      prisma[tableName].findMany({
-        where: nonLiveWhere,
-        orderBy: [{ created_at: "desc" }],
-      }),
-    ]);
-
-    // Merge results
-    const merged = [...liveResults, ...nonLiveResults];
-    const total = merged.length;
-    console.log(total);
-
-
-    // Slice for pagination
-    const start = (page - 1) * perPage;
-    const end = start + perPage;
-    const sliced = merged.slice(start, end);
-
-    const pagination = {
-      current_page: page,
-      per_page: perPage,
-      total,
-      last_page: Math.ceil(total / perPage),
+    // Config map for models with live fields
+    const liveFieldMap = {
+      one_source_events: "live_status",
+      highlight: "live_status",
     };
 
-    return [sliced, pagination];
+    const liveField = liveFieldMap[tableName];
+
+    let where = baseWhere;
+
+    if (liveField) {
+      // Return both live + non-live results merged
+      const [liveResults, nonLiveResults] = await Promise.all([
+        prisma[tableName].findMany({
+          where: { ...baseWhere, [liveField]: 1 },
+          orderBy: { [sortColumn]: "desc" },
+        }),
+        prisma[tableName].findMany({
+          where: { ...baseWhere, [liveField]: { not: 1 } },
+          orderBy: { [sortColumn]: "desc" },
+        }),
+      ]);
+
+      const merged = [...liveResults, ...nonLiveResults];
+      const total = merged.length;
+      const start = (page - 1) * perPage;
+      const end = start + perPage;
+      const sliced = merged.slice(start, end);
+
+      return [
+        sliced,
+        {
+          current_page: page,
+          per_page: perPage,
+          total,
+          last_page: Math.ceil(total / perPage),
+        },
+      ];
+    }
+
+    // Simple query if no liveField
+    const [data, total] = await Promise.all([
+      prisma[tableName].findMany({
+        where,
+        orderBy: { [sortColumn]: "desc" },
+        skip: (page - 1) * perPage,
+        take: perPage,
+      }),
+      prisma[tableName].count({ where }),
+    ]);
+
+    return [
+      data,
+      {
+        current_page: page,
+        per_page: perPage,
+        total,
+        last_page: Math.ceil(total / perPage),
+      },
+    ];
   } catch (err) {
     return [
       [],
@@ -98,6 +129,7 @@ export const getBaseSearchQuery = async (req, tableName, searchColumns = []) => 
     ];
   }
 };
+
 
 function processClicks(
   entries,
@@ -136,7 +168,6 @@ function processClicks(
 
 export const getTopViewedItem = async (items, action) => {
   const itemIds = items.map((post) => Number(post.id));
-  console.log(itemIds);
   const activity = await Tracking.find({
     action,
     article_id: { $in: itemIds },
