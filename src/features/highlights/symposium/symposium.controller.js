@@ -6,6 +6,26 @@ export const getLinkedVideos = asyncHandler(async (req, res) => {
   return sendResponse(res, 200, "Success", linkedVideos);
 });
 
+export const getSymposiumHighlight = asyncHandler(async (req, res) => {
+  const id = req.params.id ? Number(req.params.id) : null;
+  const data = await symposiumService.getAllSymposiumHighlights(req, id);
+
+  return sendResponse(res, 200, "Symposium Highlights fetched successfully.", data);
+  // } catch (error) {
+  //   return res.status(500).json({
+  //     success: false,
+  //     message: "An unexpected error occurred: " + error.message,
+  //   });
+  // }
+});
+
+
+export const getSymposiumMaterialsController = asyncHandler(async (req, res) => {
+    
+    const id = Number(req.params.id);
+    const data = await symposiumService.getSymposiumMaterials(req, id);
+    return sendResponse(res, 200, "Symposium Materials fetched successfully.", data);
+});
 export const destroySymposiumHighlight = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const deleted = await symposiumService.softDeleteSymposiumHighlight(id);

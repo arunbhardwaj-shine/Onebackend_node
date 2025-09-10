@@ -60,18 +60,45 @@ export const getEventById = (id, ownerId) =>
   });
 
 export const getAllEvents = async (req, ownerId) => {
-   const [events, pagination] = await getBaseSearchQuery(
-        req,
-        "one_source_events",
-        ["heading"]
-      );
+  const select = {
+    id: true,
+    heading: true,
+    date: true,
+    end_date: true,
+    start_time: true,
+    end_time: true,
+    mode: true,
+    image_url: true,
+    live_status: true,
+    created_at: true,
+    poster_url: true,
+    timezone: true,
+    address: true,
+  };
+  const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], );
+  const [events, total] = await Promise.all([
+    prisma.one_source_events.findMany({
+      where,
+      select,
+      orderBy: { created_at: "desc" },
+      ...pagination,
+
+    }),
+    prisma.one_source_events.count({ where }),
+  ]);
+
   const trackingData = await getTopViewedItem(events, "Event");
 
   const updatedEvents = await Promise.all(events.map(async(event) => {
     return processEvent(event, trackingData.allCountsData[event.id], trackingData.groupedCounts[event.id]);
   }));
 
-  return { events: updatedEvents, pagination };
+  return { events: updatedEvents,   pagination: {
+      current_page: meta.page,
+      per_page: meta.perPage,
+      total,
+      last_page: Math.ceil(total / meta.perPage),
+    }, };
 };
 
 export const createOrUpdateEvent = async (data, id = null, ownerId) => {

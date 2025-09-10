@@ -1,6 +1,101 @@
-import { getPdfIds } from "../../../core/utils/helper.js";
+import {
+  getBaseSearchQuery,
+  getPdfIds,
+  getTopViewedItem,
+} from "../../../core/utils/helper.js";
 import prisma from "../../../database/prisma/client.js";
+import VideoTracking from "../../../database/models/mongodb/VideoTracking.js";
+import SymposiumTracking from "../../../database/models/mongodb/SymposiumTracking.js";
 
+export const getAllSymposiumHighlights = async (req) => {
+  const select = {
+    id: true,
+    heading: true,
+    sub_heading: true,
+    show_rating: true,
+    image_url: true,
+    material_title: true,
+    speaker_img_url: true,
+    live_status: true,
+    created_at: true,
+  };
+
+  const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"]);
+
+  const [symposiumHighlights, total] = await Promise.all([
+    prisma.symposium_highlights.findMany({
+      where,
+      select,
+      orderBy: { created_at: "desc" },
+      ...pagination,
+    }),
+    prisma.symposium_highlights.count({ where }),
+  ]);
+
+  const symposiumIds = symposiumHighlights.map((s) => s.id);
+  const trackingData = await getTopViewedItem(symposiumHighlights, "Symposium");
+  const ratings = await prisma.one_source_ratings.findMany({
+    where: {
+      video_id: 0,
+      symposium_id: { in: symposiumIds },
+    },
+    orderBy: { created_at: "desc" },
+  });
+
+  const validUserIds = (
+    await prisma.users.findMany({
+      select: { id: true },
+    })
+  ).map((u) => u.id);
+
+  const videosRatingsCount = {};
+  ratings.forEach((rating) => {
+    const { symposium_id, rating: value, user_id } = rating;
+    if (!validUserIds.includes(user_id)) return;
+    if (value < 1 || value > 5) return;
+
+    if (!videosRatingsCount[symposium_id]) {
+      videosRatingsCount[symposium_id] = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    }
+    videosRatingsCount[symposium_id][value]++;
+  });
+
+  const updatedSymposiumHighlights = symposiumHighlights.map((s) => {
+    const ratings = videosRatingsCount[s.id] || {
+      1: 0,
+      2: 0,
+      3: 0,
+      4: 0,
+      5: 0,
+    };
+    const totalUsers = Object.values(ratings).reduce((a, b) => a + b, 0);
+    const weightedSum = Object.entries(ratings).reduce(
+      (sum, [rate, count]) => sum + Number(rate) * count,
+      0
+    );
+
+    return {
+      ...s,
+      totalUniqueViews: trackingData.groupedCounts[s.id] || 0,
+      totalViews: trackingData.allCountsData[s.id] || 0,
+      totalSharedViews: (trackingData.totalSharedViews[s.id] || []).length,
+      uniqueSharedViews: (trackingData.uniqueSharedViews[s.id] || []).length,
+      ratings,
+      whole_rating:
+        totalUsers > 0 ? Number((weightedSum / totalUsers).toFixed(2)) : 0,
+    };
+  });
+
+  return {
+    symposium_highlights: updatedSymposiumHighlights,
+    pagination: {
+      current_page: meta.page,
+      per_page: meta.perPage,
+      total,
+      last_page: Math.ceil(total / meta.perPage),
+    },
+  };
+};
 export const getLinkedVideosService = async () => {
   return await prisma.pdfs.findMany({
     select: { id: true, title: true },
@@ -183,4 +278,249 @@ export const createOrUpdateSymposiumHighlight = async (
       symposium_videos: true,
     },
   });
+};
+
+export const getSymposiumMaterials = async (req, id) => {
+  const symposium = await prisma.symposium_highlights.findUnique({
+    where: { id: Number(id) },
+    select: { id: true, heading: true },
+  });
+
+  if (!symposium) {
+    return { success: false, status: 404, message: "Symposium not found." };
+  }
+
+  const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
+    symposium_id: Number(id),
+  });
+
+  const [videos, total] = await Promise.all([
+    prisma.symposium_videos.findMany({
+      where,
+      select: {
+        id: true,
+        heading: true,
+        video_url: true,
+        created_at: true,
+      },
+      orderBy: { created_at: "desc" },
+      ...pagination,
+    }),
+    prisma.symposium_videos.count({ where }),
+  ]);
+
+  const videoIds = videos.map((v) => v.id);
+
+  const activity = await VideoTracking.find({
+    action: "Symposium Highlights Video",
+    article_id: { $in: videoIds },
+  })
+    .sort({ created_at: -1 })
+    .lean();
+
+  const userIds = [...new Set(activity.map((a) => a.user_id))];
+  const users = await prisma.users.findMany({
+    where: { id: { in: userIds } }, // adjust to your commonQuery
+    select: { id: true },
+  });
+  const validUserIds = users.map((u) => u.id);
+  const filteredActivity = activity.filter((a) =>
+    validUserIds.includes(a.user_id)
+  );
+
+  const groupedCounts = {};
+  const allCountsData = {};
+  filteredActivity.forEach((a) => {
+    const vid = a.article_id;
+    groupedCounts[vid] = new Set([...(groupedCounts[vid] || []), a.user_id]);
+    allCountsData[vid] = (allCountsData[vid] || 0) + 1;
+  });
+  Object.keys(groupedCounts).forEach(
+    (vid) => (groupedCounts[vid] = groupedCounts[vid].size)
+  );
+
+  const videoTimes = {};
+  filteredActivity.forEach((video) => {
+    const articleId = video.article_id;
+    const start = new Date(video.video_start_time);
+    const end = video.video_end_time
+      ? new Date(video.video_end_time)
+      : new Date(video.video_start_time);
+    const diff = (end.getTime() - start.getTime()) / 1000;
+    videoTimes[articleId] = (videoTimes[articleId] || 0) + diff;
+  });
+
+  const formatTime = (seconds) => {
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = Math.floor(seconds % 60);
+    return (
+      [h ? `${h} hr` : "", m ? `${m} min` : "", s ? `${s} sec` : ""]
+        .filter(Boolean)
+        .join(" ") || "0 sec"
+    );
+  };
+
+  const videoTimesFormatted = {};
+  Object.entries(videoTimes).forEach(
+    ([vid, sec]) => (videoTimesFormatted[vid] = formatTime(sec))
+  );
+
+  const ratings = await prisma.one_source_ratings.findMany({
+    where: { video_id: { in: videoIds } },
+    orderBy: { created_at: "desc" },
+  });
+
+  const videosRatingsCount = {};
+  ratings.forEach((rating) => {
+    const { video_id, rating: value, user_id } = rating;
+    if (!validUserIds.includes(user_id)) return;
+    if (value < 1 || value > 5) return;
+
+    if (!videosRatingsCount[video_id]) {
+      videosRatingsCount[video_id] = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    }
+    videosRatingsCount[video_id][value]++;
+  });
+
+  const updatedVideos = videos.map((video) => {
+    const vid = video.id;
+    const ratings = videosRatingsCount[vid] || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+
+    const totalRatings = Object.values(ratings).reduce((a, b) => a + b, 0);
+    const weightedSum = Object.entries(ratings).reduce(
+      (sum, [rate, count]) => sum + Number(rate) * count,
+      0
+    );
+
+    return {
+      ...video,
+      totalUniqueViews: groupedCounts[vid] || 0,
+      totalViews: allCountsData[vid] || 0,
+      time_spent: videoTimesFormatted[vid] || "0 sec",
+      ratings,
+      whole_rating:
+        totalRatings > 0 ? Number((weightedSum / totalRatings).toFixed(2)) : 0,
+    };
+  });
+
+  // Extra materials
+  const symposiumMaterials = await symposiumMaterialAnalytics(id);
+
+  return {
+    success: true,
+    status: 200,
+    data: {
+      heading: symposium.heading,
+      symposiumVideo: updatedVideos,
+      symposiumMaterials,
+      pagination: {
+        current_page: meta.page,
+        per_page: meta.perPage,
+        total,
+        last_page: Math.ceil(total / meta.perPage),
+      },
+    },
+  };
+};
+
+const symposiumMaterialAnalytics = async (symposiumId) => {
+  const numericId = Number(symposiumId);
+
+  let activity = await SymposiumTracking.find({ article_id: numericId })
+    .sort({
+      created_at: "desc",
+    })
+    .lean();
+
+  const userIds = [...new Set(activity.map((a) => a.user_id))];
+
+  const users = await prisma.users.findMany({
+    where: { id: { in: userIds } },
+    select: { id: true, name: true, email: true, country: true },
+  });
+
+  const usersMap = users.reduce((acc, user) => {
+    acc[user.id] = user;
+    return acc;
+  }, {});
+
+  const allUsers = activity.map((act) => ({
+    ...act,
+    ...usersMap[act.user_id],
+  }));
+
+  const materialData = {};
+  const uniqueUsers = {};
+
+  await processClicks(
+    allUsers,
+    materialData,
+    uniqueUsers,
+    "viewClicked_",
+    "totalViews",
+    "totalUniqueViews"
+  );
+  await processClicks(
+    allUsers,
+    materialData,
+    uniqueUsers,
+    "downloadClicked_",
+    "totalDownloads",
+    "totalUniqueDownloads"
+  );
+
+  return Object.values(materialData);
+};
+
+const processClicks = async (
+  entries,
+  materialData,
+  uniqueUsers,
+  clickPrefix,
+  totalKey,
+  uniqueKey
+) => {
+  for (const entry of entries) {
+    const clickedKeys = Object.keys(entry).filter((key) =>
+      key.startsWith(clickPrefix)
+    );
+
+    for (const key of clickedKeys) {
+      const materialId = entry[key];
+      const userId = entry.user_id;
+
+      if (!materialData[materialId]) {
+        const material = await prisma.symposium_materials.findUnique({
+          where: { id: materialId },
+        });
+
+        materialData[materialId] = {
+          id: materialId,
+          material_id: materialId,
+          title: material?.title || "",
+          thumbnail: material?.cover_image || "",
+          cover_image: material?.cover_image || "",
+          uploaded_at: material?.uploaded_at || "",
+          formatted_date: material?.formatted_date || "",
+          totalViews: 0,
+          totalUniqueViews: 0,
+          totalDownloads: 0,
+          totalUniqueDownloads: 0,
+        };
+
+        uniqueUsers[materialId] = {
+          viewClicked_: [],
+          downloadClicked_: [],
+        };
+      }
+
+      materialData[materialId][totalKey]++;
+
+      if (!uniqueUsers[materialId][clickPrefix].includes(userId)) {
+        uniqueUsers[materialId][clickPrefix].push(userId);
+        materialData[materialId][uniqueKey]++;
+      }
+    }
+  }
 };

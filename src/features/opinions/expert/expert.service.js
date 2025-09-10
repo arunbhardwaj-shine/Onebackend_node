@@ -69,6 +69,7 @@ export const getExpertOpinions = async (req, res) => {
     const [videosRaw,total] = await Promise.all([ prisma.one_source_videos.findMany({
       where,
       select,
+      orderBy: { created_at: "desc" },
       ...pagination,
     }),
     prisma.one_source_videos.count({ where }),

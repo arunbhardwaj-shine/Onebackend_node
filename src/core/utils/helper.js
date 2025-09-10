@@ -1,7 +1,7 @@
 import prisma from "../../database/prisma/client.js";
 import Tracking from "../../database/models/mongodb/Tracking.js";
+import SymposiumTracking from "../../database/models/mongodb/SymposiumTracking.js";
 // import { asyncHandler, validateFields, sendResponse } from "../../../core/utils/shared.js";
-
 
 export function getImageUrl(path, folderName) {
   if (!path) return null;
@@ -26,7 +26,7 @@ export const getBaseSearchQuery = (
 
   if (req.query.download === "true") {
     page = 1;
-    perPage = 1000000; 
+    perPage = 1000000;
   }
 
   const search = req.query.q || "";
@@ -34,7 +34,7 @@ export const getBaseSearchQuery = (
 
   const baseWhere = {
     ...extraWhere,
-    user_id: req.owner?.authId || 0,
+    // user_id: req.owner?.authId || 0,
   };
 
   if (search && searchColumns.length > 0) {
@@ -63,9 +63,6 @@ export const getBaseSearchQuery = (
     },
   };
 };
-
-
-
 
 function processClicks(
   entries,
@@ -104,12 +101,22 @@ function processClicks(
 
 export const getTopViewedItem = async (items, action) => {
   const itemIds = items.map((post) => Number(post.id));
-  const activity = await Tracking.find({
-    action,
-    article_id: { $in: itemIds },
-  })
-    .sort({ created_at: -1 })
-    .lean();
+  let activity;
+
+  if (action == "Symposium") {
+    activity = await SymposiumTracking.find({
+      article_id: { $in: itemIds },
+    })
+      .sort({ created_at: -1 })
+      .lean();
+  } else {
+    activity = await Tracking.find({
+      action,
+      article_id: { $in: itemIds },
+    })
+      .sort({ created_at: -1 })
+      .lean();
+  }
 
   if (!activity.length) {
     return {
@@ -125,14 +132,14 @@ export const getTopViewedItem = async (items, action) => {
     };
   }
   const userIds = [...new Set(activity.map((a) => a.user_id))];
-  
+
   const validUsers = await prisma.users.findMany({
     where: {
       id: { in: userIds },
     },
     select: { id: true },
   });
-  
+
   const validUserSet = new Set(validUsers.map((u) => u.id));
   const filteredActivity = activity.filter((a) => validUserSet.has(a.user_id));
   const groupedCounts = {};
@@ -303,10 +310,7 @@ export async function ignoreIds() {
     2147528363,
     296646,
   ];
-
-  
 }
-
 
 export const validateTrackingBody = (body = {}) => {
   const filtered = {};
@@ -317,7 +321,10 @@ export const validateTrackingBody = (body = {}) => {
     if (typeof value === "string" && value.trim() === "") continue;
 
     // keep Yes/No always
-    if (typeof value === "string" && ["yes", "no"].includes(value.toLowerCase())) {
+    if (
+      typeof value === "string" &&
+      ["yes", "no"].includes(value.toLowerCase())
+    ) {
       filtered[key] = value;
       continue;
     }
@@ -331,187 +338,63 @@ export const validateTrackingBody = (body = {}) => {
   return filtered;
 };
 
-
-
 export const convertBigIntToNumber = (obj) => {
-    if (Array.isArray(obj)) {
-      return obj.map(convertBigIntToNumber);
-    } else if (obj !== null && typeof obj === "object") {
-      for (const key in obj) {
-        if (typeof obj[key] === "bigint") {
-          obj[key] = Number(obj[key]);
-        } else if (typeof obj[key] === "object") {
-          obj[key] = convertBigIntToNumber(obj[key]);
-        }
-        if(key =='deleted_at') {
-          delete obj[key];
-        }
+  if (Array.isArray(obj)) {
+    return obj.map(convertBigIntToNumber);
+  } else if (obj !== null && typeof obj === "object") {
+    for (const key in obj) {
+      if (typeof obj[key] === "bigint") {
+        obj[key] = Number(obj[key]);
+      } else if (typeof obj[key] === "object") {
+        obj[key] = convertBigIntToNumber(obj[key]);
+      }
+      if (key == "deleted_at") {
+        delete obj[key];
       }
     }
-    return obj;
-  };
+  }
+  return obj;
+};
 export function checkIgnoreCondition(userId, ipAddress) {
   if (getIgnoreCondition(userId, ipAddress)) {
     return true;
   }
-  return false;  
+  return false;
 }
 
-export async function getIgnoreCondition(userId, ipAddress) { 
-  const ignoreList = await getIgnoreList(); 
+export async function getIgnoreCondition(userId, ipAddress) {
+  const ignoreList = await getIgnoreList();
   return ignoreList.includes(userId) || ipAddress == null;
 }
 
- export function getTimeNow() {
+export function getTimeNow() {
   const now = new Date();
   return now.toISOString().slice(0, 19).replace("T", " ");
 }
 
-
-export function getPdfIds()
-{
-    return [
-        3672,
-        3673,
-        3674,
-        3675,
-        3676,
-        3677,
-        3678,
-        3912,
-        3913,
-        3914,
-        3915,
-        4047,
-        4309,
-        4310,
-        4311,
-        4312,
-        4313,
-        1237,
-        1238,
-        1239,
-        1240,
-        1241,
-        1242,
-        1249,
-        916,
-        917,
-        918,
-        919,
-        920,
-        921,
-        3719,
-        3720,
-        3721,
-        3722,
-        3427,
-        3428,
-        3429,
-        3430,
-        3431,
-        3432,
-        3433,
-        1333,
-        1334,
-        1503,
-        1505,
-        1504,
-        1506,
-        1194,
-        1195,
-        1480,
-        1653,
-        1675,
-        1742,
-        1743,
-        1911,
-        2739,
-        2740,
-        2871,
-        2644,
-        2643,
-        2923,
-        3679,
-        3179,
-        3091,
-        3188,
-        3475,
-        3476,
-        3477,
-        3479,
-        3481,
-        3482,
-        3483,
-        3290,
-        3719,
-        3720,
-        3721,
-        3722,
-        3420,
-        3421,
-        3423,
-        3424,
-        3425,
-        3426,
-        3434,
-        3435,
-        3436,
-        3437,
-        3438,
-        3439,
-        3441,
-        3440,
-        3442,
-        3669,
-        3670,
-        3414,
-        3413,
-        3460,
-        3459,
-        3542,
-        3543,
-        3544,
-        3545,
-        3546,
-        3547,
-        3549,
-        3684,
-        3531,
-        3653,
-        3654,
-        3686,
-        3779,
-        3830,
-        3788,
-        3787,
-        3910,
-        4189,
-        4209,
-        4305,
-        4306,
-        4477,
-        4540,
-        4772,
-        4773,
-        4775,
-        4776,
-        4777,
-        4794,
-        4866,
-        4902,
-        4903,
-        4904,
-        4905,
-        4906,
-        4907,
-        4908,
-        4915
-    ];
+export function getPdfIds() {
+  return [
+    3672, 3673, 3674, 3675, 3676, 3677, 3678, 3912, 3913, 3914, 3915, 4047,
+    4309, 4310, 4311, 4312, 4313, 1237, 1238, 1239, 1240, 1241, 1242, 1249, 916,
+    917, 918, 919, 920, 921, 3719, 3720, 3721, 3722, 3427, 3428, 3429, 3430,
+    3431, 3432, 3433, 1333, 1334, 1503, 1505, 1504, 1506, 1194, 1195, 1480,
+    1653, 1675, 1742, 1743, 1911, 2739, 2740, 2871, 2644, 2643, 2923, 3679,
+    3179, 3091, 3188, 3475, 3476, 3477, 3479, 3481, 3482, 3483, 3290, 3719,
+    3720, 3721, 3722, 3420, 3421, 3423, 3424, 3425, 3426, 3434, 3435, 3436,
+    3437, 3438, 3439, 3441, 3440, 3442, 3669, 3670, 3414, 3413, 3460, 3459,
+    3542, 3543, 3544, 3545, 3546, 3547, 3549, 3684, 3531, 3653, 3654, 3686,
+    3779, 3830, 3788, 3787, 3910, 4189, 4209, 4305, 4306, 4477, 4540, 4772,
+    4773, 4775, 4776, 4777, 4794, 4866, 4902, 4903, 4904, 4905, 4906, 4907,
+    4908, 4915,
+  ];
 }
 
-
-export function getSelectedDatesQuery(query, column = "Created", year = 0, req) {
+export function getSelectedDatesQuery(
+  query,
+  column = "Created",
+  year = 0,
+  req
+) {
   let selectedDates;
 
   if (year !== 0) {
@@ -527,10 +410,7 @@ export function getSelectedDatesQuery(query, column = "Created", year = 0, req) 
         selectedDates
       );
     }
-    return query.whereIn(
-      query.client.raw(`YEAR(${column})`),
-      selectedDates
-    );
+    return query.whereIn(query.client.raw(`YEAR(${column})`), selectedDates);
   }
 
   return query;
@@ -549,8 +429,7 @@ export function getSelectedDatesFilters(req) {
         .filter((d) => d !== "");
     }
     return selectedDates;
-  }
-  else if (req.query.year && req.query.year !== "all") {
+  } else if (req.query.year && req.query.year !== "all") {
     let year = req.query.year;
 
     if (typeof year === "string") {
