@@ -1,7 +1,17 @@
 // import { ignoreIds } from "../../core/utils/helper.js";
 import { countryRegionMap } from "../../core/utils/variables/countryRegionMap.js";
 import prisma from "../../database/prisma/client.js";
+import Tracking from "../../database/models/mongodb/Tracking.js";
+import SymposiumTracking from "../../database/models/mongodb/SymposiumTracking.js";
+import VideoTracking from "../../database/models/mongodb/VideoTracking.js";
 
+import {
+  getSelectedDatesQuery,
+  getSelectedDatesMongoQuery,
+  getValidUserCount,
+  getSelectedDatesFilters,
+} from "../../core/utils/helper.js";
+import dayjs from "dayjs";
 const regionMappings = {
   Bolivia: "LATAM",
   Argentina: "LATAM",
@@ -946,10 +956,6 @@ export const ignoreIds = async () => {
   ];
 };
 
-
-
-
-
 // Dashboard APIs And Cron
 
 export const getDashboardDataService = async (createdBy) => {
@@ -977,4 +983,525 @@ export const getDashboardDataService = async (createdBy) => {
     ...result,
     graph_data: parsedGraphData,
   };
+};
+
+export const processAnalytics = async (req) => {
+  const id = req.body.sectionId ? parseInt(req.body.sectionId) : null;
+  let method = req.body.sectionName ?? "";
+
+  if (method === "HCPs") {
+    return countryRegistrationV2(req);
+  }
+
+  method = methodMapping[method] ?? method;
+
+  const dataSymposiumId = req.body.symposiumId ?? null;
+  const isRatingPage = req.body.isRatingPage ?? "";
+  let year =
+    req.body.year && req.body.year !== "all" ? parseInt(req.body.year) : "all";
+
+  let allUsers = [];
+
+  if (["rating", "symposium-rating"].includes(method)) {
+    allUsers = getUsersRatingQuery(id, isRatingPage, dataSymposiumId);
+  } else if (method === "Your opinion") {
+    year = parseInt(year);
+    allUsers = await getUserAnswersWithOptions(year, id);
+  } else if (method === "Symposium Materials") {
+    year = parseInt(year);
+
+    const [activity, titles, liveStatus] = await symposiumMaterialAnalytics(
+      dataSymposiumId,
+      id,
+      year
+    );
+
+    const userIds = activity.map((a) => a.user_id);
+    const usersArray = await prisma.users.findMany({
+      where: { id: { in: userIds } },
+      select: { id: true, name: true, email: true, country: true },
+    });
+
+    // Convert to key-value by ID
+    const users = {};
+    usersArray.forEach((user) => {
+      users[user.id] = user;
+    });
+
+    const activityData = activity.filter((a) => users[a.user_id]);
+
+    allUsers = buildUserActivityData(method, activityData, users);
+  } else {
+    const [activity, titles, liveStatus] = await getActivityQuery(
+      method,
+      id,
+      year,
+      req
+    );
+
+    const userIds = activity.map((item) => item.user_id);
+
+    let users = await prisma.users.findMany({
+      where: {
+        id: { in: userIds },
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        country: true,
+      },
+    });
+
+    users = users.reduce((acc, user) => {
+      acc[user.id] = user;
+      return acc;
+    }, {});
+    let userIdsFromUsers = Object.values(users).map((u) => u.id);
+
+    let activityData = activity.filter((a) =>
+      userIdsFromUsers.includes(a.user_id)
+    );
+
+    allUsers = buildUserActivityData(method, activityData, users);
+
+    for (let entry of allUsers) {
+      entry.title = titles[entry.article_id] ?? "Unknown Title";
+    }
+    for (let entry of allUsers) {
+      entry.live_status = liveStatus[entry.article_id] ?? "Unknown Status";
+    }
+  }
+
+  return allUsers;
+};
+
+async function symposiumMaterialAnalytics(
+  symposiumId,
+  key = null,
+  year = "all"
+) {
+  let activity;
+
+  if (!symposiumId) {
+    activity = await SymposiumTracking.find({
+      [`viewClicked_${key}`]: key,
+    });
+  } else {
+    if (!Array.isArray(symposiumId)) {
+      symposiumId = parseInt(symposiumId);
+      activity = await SymposiumTracking.find({
+        article_id: symposiumId,
+      });
+    } else {
+      symposiumId = symposiumId.map((id) => parseInt(id));
+      activity = await SymposiumTracking.find({
+        article_id: { $in: symposiumId },
+      });
+    }
+  }
+
+  const selectedDates = getSelectedDatesFilters();
+
+  if (year !== null) {
+    activity = activity.filter((doc) => doc.year === year);
+  } else if (selectedDates.length > 0 && year === null) {
+    activity = activity.filter((doc) => selectedDates.includes(doc.year));
+  }
+
+  if (!symposiumId) {
+    const sortedData = activity.sort(
+      (a, b) => new Date(b.created_at) - new Date(a.created_at)
+    );
+    const count = activity.length;
+    return [sortedData, count, key];
+  }
+
+  // If symposiumId exists, get latest (sort by created_at descending)
+  activity = activity.sort(
+    (a, b) => new Date(b.created_at) - new Date(a.created_at)
+  );
+
+  const userIds = activity.map((act) => act.user_id);
+  const users = await prisma.users
+    .find({ id: { $in: userIds } })
+    .select("id name email country")
+    .lean();
+
+  const allUsers = [];
+  for (const act of activity) {
+    const userData = users.find((u) => u.id === act.user_id);
+    if (userData) {
+      userData.created_at = act.created_at;
+      allUsers.push({ ...userData, ...act });
+    }
+  }
+
+  const materialData = {};
+  const uniqueViewers = {};
+
+  for (const entry of allUsers) {
+    const clickedKeys = Object.keys(entry).filter((k) =>
+      k.startsWith("viewClicked_")
+    );
+
+    for (const key of clickedKeys) {
+      const materialId = entry[key];
+
+      if (!materialData[materialId]) {
+        const material = await SymposiumMaterial.findOne({ id: materialId })
+          .select("title cover_image")
+          .lean();
+
+        materialData[materialId] = {
+          material_id: materialId,
+          title: material ? material.title : null,
+          thumbnail: material ? material.cover_image : null,
+          total: 0,
+          unique: 0,
+        };
+        uniqueViewers[materialId] = [];
+      }
+
+      materialData[materialId].total++;
+
+      if (!uniqueViewers[materialId].includes(entry.user_id)) {
+        uniqueViewers[materialId].push(entry.user_id);
+        materialData[materialId].unique++;
+      }
+    }
+  }
+
+  return Object.values(materialData);
+}
+
+const buildUserActivityData = (method, activityData, users) => {
+  const allUsers = {};
+
+  for (const activity of activityData) {
+    const userId = activity["user_id"];
+    const key = `${userId}${activity["article_id"]}`;
+
+    if (!allUsers[key]) {
+      const user = users[userId];
+      if (user) {
+        allUsers[key] = { ...user };
+        allUsers[key]["view_count"] = 0;
+        allUsers[key]["created_at"] = activity["created_at"];
+      }
+    }
+
+    if (allUsers[key]) {
+      allUsers[key]["view_count"]++;
+
+      if (
+        !allUsers[key]["created_at"] ||
+        new Date(activity["created_at"]) > new Date(allUsers[key]["created_at"])
+      ) {
+        allUsers[key]["created_at"] = activity["created_at"];
+      }
+
+      allUsers[key]["article_id"] = activity["article_id"];
+
+      if (
+        ["Expert opinions", "Symposium", "Symposium Highlights Video"].includes(
+          method
+        )
+      ) {
+        if (!allUsers[key]["time_spent_seconds"]) {
+          allUsers[key]["time_spent_seconds"] = 0;
+        }
+
+        allUsers[key]["time_spent_seconds"] += calculateTimeSpent(
+          activity["video_start_time"],
+          activity["video_end_time"]
+        );
+        allUsers[key]["time_spent"] = formatTimeSpent(
+          allUsers[key]["time_spent_seconds"]
+        );
+      }
+    }
+  }
+
+  const sortedUsers = Object.values(allUsers).sort(
+    (a, b) => new Date(b["created_at"]) - new Date(a["created_at"])
+  );
+  return sortedUsers;
+};
+
+async function getUserAnswersWithOptions(year = null, id = 0) {
+  const ignoreList = await ignoreIds();
+  let questions = await prisma.one_source_questions.findMany({
+    where: id ? { id } : {},
+    orderBy: { id: "desc" },
+    include: {
+      options: {
+        select: {
+          id: true,
+          question_id: true,
+          question_option: true,
+          created_at: true,
+          user_answers: {
+            where: commonQuery(ignoreList, year), // replicate your PHP commonQuery(year)
+            select: {
+              option_id: true,
+              user_id: true,
+              created_at: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  // apply same filter logic like getSelectedDatesQuery
+  questions = getSelectedDatesQuery(questions, "created_at");
+
+  let data = [];
+
+  for (const question of questions) {
+    let userIds = [];
+    let optionsMapping = {};
+
+    for (const options of question.options) {
+      optionsMapping[options.id] = options.question_option;
+
+      for (const answer of options.user_answers) {
+        userIds.push(answer.user_id);
+      }
+    }
+
+    userIds = await getValidUserCount(userIds);
+
+    // Fetch users that are still valid
+    const users = await prisma.users.findMany({
+      where: { id: { in: Array.isArray(userIds) ? userIds : [] } },
+      select: { id: true, name: true, email: true, country: true },
+    });
+
+    const userMapping = {};
+    for (const user of users) {
+      userMapping[user.id] = user;
+    }
+
+    for (const options of question.options) {
+      for (const answer of options.user_answers) {
+        const user = userMapping[answer.user_id] ?? null;
+        if (user) {
+          let tempData = {
+            article_id: question.id,
+            name: user.name,
+            email: user.email,
+            country: user.country,
+            title: question.question_title ?? "",
+            live_status: question.live_status ?? "",
+            answer: options.question_option,
+            answer_created_at: answer.created_at
+              ? dayjs(answer.created_at).format("DD MMMM YYYY hh:mm A")
+              : "",
+            created_at: answer.created_at
+              ? dayjs(answer.created_at).format("DD MMMM YYYY hh:mm A")
+              : "",
+          };
+
+          if (id) {
+            tempData.article_id = options.id;
+            tempData.title = options.question_option;
+          }
+
+          data.push(tempData);
+        }
+      }
+    }
+  }
+  return data;
+}
+
+export function getUsersRatingQuery(videoId, rating, symposiumId = null) {
+  let query = `
+        SELECT 
+            one_source_ratings.user_id,
+            users.name,
+            users.email,
+            users.country,
+            one_source_ratings.rating,
+            one_source_ratings.rating AS article_id,
+            CONCAT(one_source_ratings.rating, ' ★') AS title,
+            DATE_FORMAT(one_source_ratings.created_at, '%d %M %Y %h:%i %p') AS created_at
+        FROM users
+        JOIN one_source_ratings ON users.id = one_source_ratings.user_id
+        WHERE one_source_ratings.video_id = ?
+    `;
+  const params = [videoId];
+
+  if (symposiumId) {
+    query += " AND one_source_ratings.symposium_id = ?";
+    params.push(symposiumId);
+  }
+
+  const { dateQuery, dateParams } = getSelectedDatesQuery(
+    "one_source_ratings.created_at"
+  );
+
+  if (dateQuery) {
+    query += " AND " + dateQuery;
+    params.push(...dateParams);
+  }
+  
+  return { query, params };
+}
+
+async function getActivityQuery(method, id, year = null, req) {
+  if (id === null || id === undefined) {
+    id = 0;
+  }
+  let model;
+
+  const symposiumId = req?.symposiumId ? parseInt(req.symposiumId) : null;
+  year = parseInt(year);
+  const isExpertSymposium =
+    method === "Symposium Highlights Video" || method === "Expert opinions";
+  switch (method) {
+    case "Event":
+      model = "one_source_events";
+      break;
+    case "Highlights":
+      model = "Highlight";
+      break;
+    case "Symposium Highlights":
+      model = "symposium_highlights";
+      break;
+    case "Symposium Highlights Video":
+    case "Expert opinions":
+      model = "one_source_videos";
+      break;
+    case "Event-materials":
+      model = "one_source_event_materials";
+      break;
+    default:
+      model = null;
+  }
+
+  if (!model) {
+    return [Tracking.find({ id: 0 }), {}, {}];
+  }
+
+   model = getSelectedDatesQuery(model, "created_at", year);
+   console.log("model",model)
+  let postIds, titles, liveStatus;
+
+  if (method === "Event-materials") {
+    postIds = (await prisma[model].findMany({ select: { id: true } })).map(
+      (m) => m.id
+    );
+
+    titles = Object.fromEntries(
+      (
+        await prisma[model].findMany({
+          where: { id: { in: postIds } },
+          select: { id: true, title: true },
+        })
+      ).map((m) => [m.id, m.title])
+    );
+
+    liveStatus = {};
+  } else {
+    const rows = await prisma[model].findMany();
+    postIds = rows.map((item) => item.id);
+
+    titles = {};
+    rows
+      .filter((item) => postIds.includes(item.id))
+      .forEach((item) => {
+        titles[item.id] = item.heading;
+      });
+         console.log("method",method)
+
+    const column = method === "Event" ? "mode" : "live_status";
+    liveStatus = {};
+    rows
+      .filter((item) => postIds.includes(item.id))
+      .forEach((item) => {
+        liveStatus[item.id] = item[column];
+      });
+  }
+
+  let query;
+
+  if (method === "Symposium Highlights") {
+    query = await SymposiumTracking.find({
+      article_id: { $in: postIds },
+    }).select("user_id created_at article_id");
+    query.sort((a, b) => b.created_at - a.created_at); // descending order
+    return [query, titles, liveStatus];
+  }
+
+  if (isExpertSymposium) {
+    const expertOpinions = await getExpertOpinionsQuery(
+      id,
+      symposiumId,
+      year,
+      method
+    );
+    return [expertOpinions, titles, liveStatus];
+  }
+
+  let timelineQuery = Tracking.find({ action: method }).select(
+    "user_id created_at article_id action flag start_time end_time year month"
+  );
+
+  if (id !== 0) {
+    timelineQuery = timelineQuery.where("article_id", id);
+  } else {
+    timelineQuery = timelineQuery.where("article_id").in(postIds);
+  }
+
+  //timelineQuery = getSelectedDatesMongoQuery(timelineQuery, year);
+
+  const results = await timelineQuery.sort({ created_at: -1 });
+  return [results, titles, liveStatus];
+}
+
+async function getExpertOpinionsQuery(
+  id,
+  symposiumId = null,
+  year = null,
+  method = "Expert opinions"
+) {
+  let query = VideoTracking.find({ action: method });
+  // query = getSelectedDatesMongoQuery(query, year);
+
+  if (symposiumId) {
+    query = query
+      .where("article_id", id)
+      .where("symposium_id", symposiumId)
+      .sort({ created_at: -1 });
+    return await query.lean().exec();
+  }
+
+  if (id != 0) {
+    query = query.where("article_id", id);
+  } else {
+    const allVideos = await prisma.one_source_videos.findMany({
+      select: { id: true },
+    });
+    const videoIds = allVideos.map((v) => v.id);
+    query = query.where("article_id").in(videoIds);
+  }
+  return await query.sort({ created_at: -1 }).lean().exec();
+}
+
+const methodMapping = {
+  "Your Opinion": "Your opinion",
+  "Highlights": "Highlights",
+  "Symposium Highlights": "Symposium Highlights",
+  "Symposium Highlights Video": "Symposium Highlights Video",
+  "Expert Opinion": "Expert opinions",
+  "Events": "Event",
+  "rating": "rating",
+  "symposium-rating": "symposium-rating",
+  "Symposium": "Symposium Highlights Video",
+  "Symposium Videos": "Symposium Highlights Video",
+  "Symposium Materials": "Symposium Materials",
+  "Event materials": "Event-materials",
 };

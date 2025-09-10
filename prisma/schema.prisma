@@ -1534,6 +1534,7 @@ model one_source_answers {
   created_at           DateTime?            @mysql.Timestamp(0)
   updated_at           DateTime?            @mysql.Timestamp(0)
   one_source_questions one_source_questions @relation(fields: [question_id], references: [id], onDelete: Cascade, map: "one_source_answers_ibfk_1")
+user_answers         one_source_user_answers[] @relation("answer_to_user_answers") 
 
   @@index([question_id], map: "one_source_answers_ibfk_1")
 }
@@ -1665,16 +1666,19 @@ model one_source_user_activity {
 }
 
 model one_source_user_answers {
-  id                            Int                       @id @default(autoincrement()) @mysql.UnsignedInt
-  question_id                   Int                       @mysql.UnsignedInt
-  option_id                     Int                       @mysql.UnsignedInt
-  user_id                       BigInt
-  created_at                    DateTime?                 @mysql.Timestamp(0)
-  updated_at                    DateTime?                 @mysql.Timestamp(0)
-  deleted_at                    DateTime?                 @mysql.Timestamp(0)
-  one_source_user_answers       one_source_user_answers   @relation("one_source_user_answersToone_source_user_answers", fields: [option_id], references: [id], onDelete: Cascade, map: "fk_option")
-  other_one_source_user_answers one_source_user_answers[] @relation("one_source_user_answersToone_source_user_answers")
-  one_source_questions          one_source_questions      @relation(fields: [question_id], references: [id], onDelete: Cascade, map: "one_source_user_answers_ibfk_1")
+  id          Int                  @id @default(autoincrement()) @mysql.UnsignedInt
+  question_id Int                  @mysql.UnsignedInt
+  option_id   BigInt               @mysql.UnsignedBigInt
+  user_id     BigInt
+  created_at  DateTime?            @mysql.Timestamp(0)
+  updated_at  DateTime?            @mysql.Timestamp(0)
+  deleted_at  DateTime?            @mysql.Timestamp(0)
+
+  // Relation to the answer/option
+  answer      one_source_answers   @relation("answer_to_user_answers", fields: [option_id], references: [id], onDelete: Cascade)
+
+  // Relation to the question
+  question    one_source_questions @relation(fields: [question_id], references: [id], onDelete: Cascade)
 
   @@index([option_id], map: "fk_option")
   @@index([question_id], map: "one_source_user_answers_ibfk_1")

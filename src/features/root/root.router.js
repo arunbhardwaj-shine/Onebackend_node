@@ -7,6 +7,7 @@ router.post("/get-country-registration-analytics", globalApiController.countryRe
 router.get("/total-hcp-cron",globalApiController.calculateUserRegionStats);
 
 
+router.get("/get-analytics",globalApiController.getAnalytics);
 
 // Dashboard API's And Cron
 router.get("/get-dashboard-data",globalApiController.getDashboardData);

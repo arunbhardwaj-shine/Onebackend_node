@@ -467,3 +467,15 @@ export function getSelectedDatesMongoQuery(query, year = null) {
 
   return query;
 }
+
+ export async function getValidUserCount(userIds) {
+  if (!Array.isArray(userIds) || userIds.length === 0) return [];
+
+  const userAnswers = await prisma.users.findMany({
+    where: { id: { in: userIds } },
+    select: { id: true }
+  });
+
+  const existingIds = userAnswers.map(u => u.id); 
+  return userIds.filter(id => existingIds.includes(id));
+}
