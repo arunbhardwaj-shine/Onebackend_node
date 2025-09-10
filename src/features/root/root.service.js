@@ -1,5 +1,3 @@
-// import { ignoreIds } from "../../core/utils/helper.js";
-import { countryRegionMap } from "../../core/utils/variables/countryRegionMap.js";
 import prisma from "../../database/prisma/client.js";
 import Tracking from "../../database/models/mongodb/Tracking.js";
 import SymposiumTracking from "../../database/models/mongodb/SymposiumTracking.js";
@@ -10,261 +8,10 @@ import {
   getSelectedDatesMongoQuery,
   getValidUserCount,
   getSelectedDatesFilters,
+  ignoreIds,
 } from "../../core/utils/helper.js";
+import { countryRegionMap } from "../../core/utils/variables/countryRegionMap.js";
 import dayjs from "dayjs";
-const regionMappings = {
-  Bolivia: "LATAM",
-  Argentina: "LATAM",
-  "United States": "US",
-  Thailand: "SEA",
-  Chile: "LATAM",
-  "Palestinian Territory, Occupied": "Other",
-  "Iran, Islamic Republic of": "Other",
-  Spain: "EU",
-  Hungary: "EE/CIS",
-  Germany: "EU",
-  Uruguay: "LATAM",
-  "Saudi Arabia": "MENA",
-  Paraguay: "LATAM",
-  "South Africa": "ZAF",
-  Kazakhstan: "EE/CIS",
-  Romania: "EE/CIS",
-  "United Arab Emirates": "MENA",
-  "Syrian Arab Republic": "MENA",
-  Sudan: "MENA",
-  Egypt: "MENA",
-  Bahrain: "MENA",
-  Lebanon: "MENA",
-  Malaysia: "SEA",
-  Lithuania: "EE/CIS",
-  Croatia: "EE/CIS",
-  France: "EU",
-  Poland: "EE/CIS",
-  Latvia: "EE/CIS",
-  "Russian Federation": "Russian Federation",
-  Nigeria: "African Group 1",
-  Netherlands: "EU",
-  Portugal: "EU",
-  Mexico: "Mexico",
-  "United Kingdom": "EU",
-  Italy: "EU",
-  Belarus: "EE/CIS",
-  Slovakia: "EE/CIS",
-  Colombia: "LATAM",
-  "Taiwan, Province of China": "Other",
-  Bulgaria: "EE/CIS",
-  Andorra: "Other",
-  "B&H": "EE/CIS",
-  "Costa Rica": "LATAM",
-  Peru: "LATAM",
-  Turkey: "TINBS",
-  Philippines: "SEA",
-  Indonesia: "SEA",
-  Canada: "Canada",
-  Brazil: "Brazil",
-  Austria: "EU",
-  Reunion: "Other",
-  Australia: "Other",
-  Singapore: "SEA",
-  Montenegro: "EE/CIS",
-  Iraq: "MENA",
-  "Sri Lanka": "TINBS",
-  Serbia: "EE/CIS",
-  Cuba: "LATAM",
-  Ukraine: "EE/CIS",
-  Azerbaijan: "EE/CIS",
-  Algeria: "African Group 1",
-  "Dominican Republic": "LATAM",
-  "New Caledonia": "Other",
-  Ecuador: "LATAM",
-  "Czech Republic": "EE/CIS",
-  Georgia: "EE/CIS",
-  Panama: "LATAM",
-  Japan: "Other",
-  Israel: "MENA",
-  Nicaragua: "LATAM",
-  Sweden: "EU",
-  Switzerland: "EU",
-  Kenya: "African Group 1",
-  "New Zealand": "Other",
-  India: "TINBS",
-  Bahamas: "LATAM",
-  "Viet Nam": "SEA",
-  Belgium: "EU",
-  Estonia: "EE/CIS",
-  "North Macedonia": "EE/CIS",
-  Jordan: "MENA",
-  Oman: "MENA",
-  Nepal: "TINBS",
-  Angola: "Other",
-  Albania: "EE/CIS",
-  Uzbekistan: "EE/CIS",
-  IBU: "Other",
-  Russia: "Russian Federation",
-  Afghanistan: "Other",
-  "American Samoa": "Other",
-  Anguilla: "Other",
-  Antarctica: "Other",
-  "Antigua and Barbuda": "Other",
-  Armenia: "Other",
-  Aruba: "Other",
-  Bangladesh: "TINBS",
-  Barbados: "LATAM",
-  Belize: "Other",
-  Benin: "African Group 1",
-  Bermuda: "Other",
-  Bhutan: "Other",
-  Botswana: "African Group 1",
-  "Bouvet Island": "Other",
-  "British Indian Ocean Territory": "Other",
-  "Brunei Darussalam": "Other",
-  "Burkina Faso": "African Group 1",
-  Burundi: "African Group 1",
-  Cambodia: "Other",
-  Cameroon: "African Group 1",
-  "Cape Verde": "Other",
-  "Cayman Islands": "Other",
-  "Central African Republic": "African Group 1",
-  Chad: "African Group 1",
-  China: "Other",
-  "Christmas Island": "Other",
-  "Cocos (Keeling) Islands": "Other",
-  Comoros: "African Group 1",
-  Congo: "African Group 1",
-  "Congo, The Democratic Republic of The": "African Group 1",
-  "Cook Islands": "Other",
-  "Cote D'ivoire": "African Group 1",
-  Cyprus: "Other",
-  Denmark: "EU",
-  Djibouti: "African Group 1",
-  Dominica: "Other",
-  "El Salvador": "LATAM",
-  "Equatorial Guinea": "Other",
-  Eritrea: "African Group 1",
-  Ethiopia: "African Group 1",
-  "Falkland Islands (Malvinas)": "Other",
-  "Faroe Islands": "Other",
-  Fiji: "Other",
-  Finland: "EU",
-  "French Guiana": "Other",
-  "French Polynesia": "Other",
-  "French Southern Territories": "Other",
-  Gabon: "African Group 1",
-  Gambia: "African Group 1",
-  Ghana: "African Group 1",
-  Gibraltar: "Other",
-  Greece: "EU",
-  Greenland: "Other",
-  Grenada: "Other",
-  Guadeloupe: "Other",
-  Guam: "Other",
-  Guatemala: "LATAM",
-  Guinea: "African Group 1",
-  "Guinea-bissau": "Other",
-  Guyana: "Other",
-  Haiti: "Other",
-  "Heard Island and Mcdonald Islands": "Other",
-  "Holy See (Vatican City State)": "Other",
-  Honduras: "LATAM",
-  "Hong Kong": "Other",
-  Iceland: "Other",
-  Ireland: "EU",
-  Jamaica: "LATAM",
-  Kiribati: "Other",
-  Korea: "Other",
-  Kosovo: "Other",
-  Kuwait: "MENA",
-  Kyrgyzstan: "Other",
-  "Lao People's Democratic Republic": "Other",
-  Lesotho: "African Group 1",
-  Liberia: "African Group 1",
-  "Libyan Arab Jamahiriya": "Other",
-  Liechtenstein: "Other",
-  Luxembourg: "Other",
-  Macao: "Other",
-  Madagascar: "African Group 1",
-  Malawi: "African Group 1",
-  Maldives: "Other",
-  Mali: "African Group 1",
-  Malta: "Other",
-  "Marshall Islands": "Other",
-  Martinique: "Other",
-  Mauritania: "African Group 1",
-  Mauritius: "Other",
-  Mayotte: "Other",
-  "Micronesia, Federated States of": "Other",
-  "Moldova, Republic of": "Other",
-  Monaco: "Other",
-  Mongolia: "Other",
-  Montserrat: "Other",
-  Mozambique: "Other",
-  Myanmar: "Other",
-  Namibia: "African Group 1",
-  Nauru: "Other",
-  "Netherlands Antilles": "Other",
-  Niger: "African Group 1",
-  Niue: "Other",
-  "Norfolk Island": "Other",
-  "Northern Mariana Islands": "Other",
-  Norway: "EU",
-  Nordic: "Other",
-  Pakistan: "MENA",
-  Palau: "Other",
-  "Papua New Guinea": "Other",
-  Pitcairn: "Other",
-  "Puerto Rico": "Other",
-  Qatar: "MENA",
-  Rwanda: "African Group 1",
-  "Saint Helena": "Other",
-  "Saint Kitts and Nevis": "Other",
-  "Saint Lucia": "Other",
-  "Saint Pierre and Miquelon": "Other",
-  "Saint Vincent and The Grenadines": "Other",
-  Samoa: "Other",
-  "San Marino": "Other",
-  "Sao Tome and Principe": "Other",
-  Senegal: "African Group 1",
-  Seychelles: "African Group 1",
-  "Sierra Leone": "African Group 1",
-  Slovenia: "EE/CIS",
-  "Solomon Islands": "Other",
-  Somalia: "African Group 1",
-  "South Georgia and The South Sandwich Islands": "Other",
-  Suriname: "Other",
-  "Svalbard and Jan Mayen": "Other",
-  Swaziland: "Other",
-  Tajikistan: "Other",
-  "Tanzania, United Republic of": "African Group 1",
-  "Timor-leste": "Other",
-  Togo: "African Group 1",
-  Tokelau: "Other",
-  Tonga: "Other",
-  "Trinidad and Tobago": "LATAM",
-  Tunisia: "African Group 1",
-  Turkmenistan: "Other",
-  "Turks and Caicos Islands": "Other",
-  Tuvalu: "Other",
-  Uganda: "African Group 1",
-  "United States Minor Outlying Islands": "Other",
-  Vanuatu: "Other",
-  Venezuela: "LATAM",
-  "Virgin Islands, British": "Other",
-  "Virgin Islands, U.S.": "Other",
-  "Wallis and Futuna": "Other",
-  "Western Sahara": "Other",
-  Yemen: "MENA",
-  Zambia: "African Group 1",
-  Zimbabwe: "African Group 1",
-  "Korea, Republic of": "Other",
-  "Korea, Democratic People's Republic of": "Other",
-  Libya: "African Group 1",
-  Morocco: "African Group 1",
-  "São Tomé and Príncipe": "African Group 1",
-  "South Sudan": "African Group 1",
-  Eswatini: "African Group 1",
-  Palestine: "MENA",
-  Curacao: "LATAM",
-};
 
 export const totalHcpNew = async (req) => {
   let year = null;
@@ -726,36 +473,6 @@ const buildRegionStats = (users) => {
   return regionUserCounts;
 };
 
-// const buildRegionStats = (users) => {
-//   let regionUserCounts = {};
-
-//   // 1. Initialize with all regions and countries = 0
-//   Object.entries(regionMappings).forEach(([country, region]) => {
-//     if (!regionUserCounts[region]) {
-//       regionUserCounts[region] = {};
-//     }
-//     regionUserCounts[region][country] = 0;
-//   });
-
-//   // 2. Count users
-//   for (let user of users) {
-//     let tempRegion = regionMappings[user.country] || "Other";
-//     let tempCountry =
-//       user.country === "0" || user.country === "" ? "Unknown" : user.country;
-
-//     if (!regionUserCounts[tempRegion]) {
-//       regionUserCounts[tempRegion] = {};
-//     }
-//     if (regionUserCounts[tempRegion][tempCountry] === undefined) {
-//       regionUserCounts[tempRegion][tempCountry] = 0;
-//     }
-
-//     regionUserCounts[tempRegion][tempCountry]++;
-//   }
-
-//   return regionUserCounts;
-// };
-
 const saveOrUpdateGraphData = async (regionUserCounts, month, year) => {
   const existing = await prisma.cis_hcp_graph.findFirst({
     where: {
@@ -822,141 +539,6 @@ const commonQuery = async (ignoreList, year = null, month = null) => {
 
   return await prisma.$queryRawUnsafe(query);
 };
-
-// export const ignoreIds = async () => {
-//   const ALL_CIS_IDS = [
-//     29836198, 2147494219, 2147494218, 2147494217, 2147498474, 22899,
-//   ];
-//   const userStatusFilter = [1, 3, 4, 5];
-
-//   // Fetch profileIds
-//   let profileQuery = await prisma.profiles.findMany({
-//     where: {
-//       created_by: { in: ALL_CIS_IDS },
-//       webinar_event_id: 0,
-//        user_status: { in: userStatusFilter }
-//     },
-//     select: { user_id: true },
-//   });
-
-//   const profileIds = [...new Set(profileQuery.map((p) => Number(p.user_id)))].filter(Boolean); // unique IDs
-//   // console.log(profileIds?.length)
-// // return profileIds
-//   // If no profileIds, fallback to dummy id
-//   const userIdsResult = await prisma.users.findMany({
-//     where: {
-//       id: { in:  profileIds},
-//     },
-//     select: { id: true, pharma_country: true },
-//   });
-
-//   const userIds = userIdsResult.map((u) => u.id);
-// // return userIds;
-//   // Merge with hardcoded IDs
-//   return [
-//     ...profileIds,
-//     2147501158, 2147518406, 2147532264, 2147501106, 2147532412, 2147528355,
-//     2147530520, 2147530480, 2147530479, 2147530478, 2147528353, 2147528347,
-//     2147528345, 2147528335, 2147487329, 2147528333, 2147528283, 2147528291,
-//     2147518423, 2147528258, 2147528255, 2147528274, 2147528275, 2147528276,
-//     2147528277, 2147528278, 29510, 29837060, 2147532266, 2147528327, 2147528312,
-//     2147528295, 2147528260, 2147528257, 2147528235, 2147528252, 2147528257,
-//     2147528260, 2147528272, 2147528273, 2147528290, 2147528292, 2147528295,
-//     2147528296, 2147528301, 2147528302, 2147528303, 2147528312, 2147528313,
-//     2147528348, 2147528363, 296646,
-//   ];
-// };
-
-export const ignoreIds = async () => {
-  const ALL_CIS_IDS = [
-    29836198, 2147494219, 2147494218, 2147494217, 2147498474, 22899,
-  ];
-  const userStatusFilter = [1, 3, 4, 5];
-
-  // Fetch profileIds
-  let profileQuery = await prisma.profiles.findMany({
-    where: {
-      created_by: { in: ALL_CIS_IDS },
-      webinar_event_id: 0,
-      user_status: { in: userStatusFilter },
-    },
-    select: { user_id: true },
-  });
-
-  const profileIds = [
-    ...new Set(profileQuery.map((p) => Number(p.user_id))),
-  ].filter(Boolean); // unique IDs
-  // console.log(profileIds?.length)
-  // return profileIds
-  // If no profileIds, fallback to dummy id
-  const userIdsResult = await prisma.users.findMany({
-    where: {
-      id: { in: profileIds },
-    },
-    select: { id: true, pharma_country: true },
-  });
-
-  const userIds = userIdsResult.map((u) => u.id);
-  // return userIds;
-  // Merge with hardcoded IDs
-  return [
-    ...userIds,
-    2147501158,
-    2147518406,
-    2147532264,
-    2147501106,
-    2147532412,
-    2147528355,
-    2147530520,
-    2147530480,
-    2147530479,
-    2147530478,
-    2147528353,
-    2147528347,
-    2147528345,
-    2147528335,
-    2147487329,
-    2147528333,
-    2147528283,
-    2147528291,
-    2147518423,
-    2147528258,
-    2147528255,
-    2147528274,
-    2147528275,
-    2147528276,
-    2147528277,
-    2147528278,
-    29510,
-    29837060,
-    2147532266,
-    2147528327,
-    2147528312,
-    2147528295,
-    2147528260,
-    2147528257,
-    2147528235,
-    2147528252,
-    2147528257,
-    2147528260,
-    2147528272,
-    2147528273,
-    2147528290,
-    2147528292,
-    2147528295,
-    2147528296,
-    2147528301,
-    2147528302,
-    2147528303,
-    2147528312,
-    2147528313,
-    2147528348,
-    2147528363,
-    296646,
-  ];
-};
-
-// Dashboard APIs And Cron
 
 export const getDashboardDataService = async (createdBy) => {
   const result = await prisma.cis_graph_data.findFirst({
@@ -1255,7 +837,7 @@ async function getUserAnswersWithOptions(year = null, id = 0) {
   });
 
   // apply same filter logic like getSelectedDatesQuery
-  questions = getSelectedDatesQuery(questions, "created_at");
+  // questions = getSelectedDatesQuery(questions, "created_at");
 
   let data = [];
 
@@ -1347,7 +929,7 @@ export function getUsersRatingQuery(videoId, rating, symposiumId = null) {
     query += " AND " + dateQuery;
     params.push(...dateParams);
   }
-  
+
   return { query, params };
 }
 
@@ -1386,8 +968,8 @@ async function getActivityQuery(method, id, year = null, req) {
     return [Tracking.find({ id: 0 }), {}, {}];
   }
 
-   model = getSelectedDatesQuery(model, "created_at", year);
-   console.log("model",model)
+  model = getSelectedDatesQuery(model, "created_at", year);
+  console.log("model", model);
   let postIds, titles, liveStatus;
 
   if (method === "Event-materials") {
@@ -1415,7 +997,7 @@ async function getActivityQuery(method, id, year = null, req) {
       .forEach((item) => {
         titles[item.id] = item.heading;
       });
-         console.log("method",method)
+    console.log("method", method);
 
     const column = method === "Event" ? "mode" : "live_status";
     liveStatus = {};
@@ -1493,14 +1075,14 @@ async function getExpertOpinionsQuery(
 
 const methodMapping = {
   "Your Opinion": "Your opinion",
-  "Highlights": "Highlights",
+  Highlights: "Highlights",
   "Symposium Highlights": "Symposium Highlights",
   "Symposium Highlights Video": "Symposium Highlights Video",
   "Expert Opinion": "Expert opinions",
-  "Events": "Event",
-  "rating": "rating",
+  Events: "Event",
+  rating: "rating",
   "symposium-rating": "symposium-rating",
-  "Symposium": "Symposium Highlights Video",
+  Symposium: "Symposium Highlights Video",
   "Symposium Videos": "Symposium Highlights Video",
   "Symposium Materials": "Symposium Materials",
   "Event materials": "Event-materials",

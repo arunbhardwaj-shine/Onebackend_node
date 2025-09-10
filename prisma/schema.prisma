@@ -1534,7 +1534,6 @@ model one_source_answers {
   created_at           DateTime?            @mysql.Timestamp(0)
   updated_at           DateTime?            @mysql.Timestamp(0)
   one_source_questions one_source_questions @relation(fields: [question_id], references: [id], onDelete: Cascade, map: "one_source_answers_ibfk_1")
-user_answers         one_source_user_answers[] @relation("answer_to_user_answers") 
 
   @@index([question_id], map: "one_source_answers_ibfk_1")
 }
@@ -1666,19 +1665,16 @@ model one_source_user_activity {
 }
 
 model one_source_user_answers {
-  id          Int                  @id @default(autoincrement()) @mysql.UnsignedInt
-  question_id Int                  @mysql.UnsignedInt
-  option_id   BigInt               @mysql.UnsignedBigInt
-  user_id     BigInt
-  created_at  DateTime?            @mysql.Timestamp(0)
-  updated_at  DateTime?            @mysql.Timestamp(0)
-  deleted_at  DateTime?            @mysql.Timestamp(0)
-
-  // Relation to the answer/option
-  answer      one_source_answers   @relation("answer_to_user_answers", fields: [option_id], references: [id], onDelete: Cascade)
-
-  // Relation to the question
-  question    one_source_questions @relation(fields: [question_id], references: [id], onDelete: Cascade)
+  id           Int                       @id @default(autoincrement()) @mysql.UnsignedInt
+  question_id  Int                       @mysql.UnsignedInt
+  option_id    Int                       @mysql.UnsignedInt
+  user_id      BigInt
+  created_at   DateTime?                 @mysql.Timestamp(0)
+  updated_at   DateTime?                 @mysql.Timestamp(0)
+  deleted_at   DateTime?                 @mysql.Timestamp(0)
+  answer       one_source_user_answers   @relation("answer_to_user_answers", fields: [option_id], references: [id], onDelete: Cascade, map: "fk_option")
+  user_answers one_source_user_answers[] @relation("answer_to_user_answers")
+  question     one_source_questions      @relation(fields: [question_id], references: [id], onDelete: Cascade, map: "one_source_user_answers_ibfk_1")
 
   @@index([option_id], map: "fk_option")
   @@index([question_id], map: "one_source_user_answers_ibfk_1")
@@ -1748,8 +1744,8 @@ model pdf_annotation {
   user_id         BigInt
   pdf_id          BigInt
   file_id         BigInt
-  annotation_data String   @mysql.Text
-  annotation_type String   @mysql.VarChar(50)
+  annotation_data String?  @mysql.LongText
+  annotation_type String?  @mysql.VarChar(50)
   createdAt       DateTime @default(now()) @mysql.Timestamp(0)
   updatedAt       DateTime @default(now()) @mysql.Timestamp(0)
 }
@@ -1888,7 +1884,7 @@ model pdf_temp_links {
 model pdf_time_tracks {
   id             Int      @id @default(autoincrement())
   user_pdf_id    Int
-  static_pdf_id  Int
+  static_pdf_id  BigInt
   user_id        BigInt
   pdf_id         Int
   pdf_file_id    Int      @default(0)
@@ -3623,6 +3619,46 @@ model webinar_users {
   consent    String   @mysql.VarChar(512)
 }
 
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model narratives {
+  id                      Int                   @id @default(autoincrement())
+  category_id             Int
+  age_group_id            Int
+  status                  narratives_status
+  effective_date          DateTime?             @mysql.Date
+  narrative_title         String?               @mysql.VarChar(255)
+  narrative_description   String?               @mysql.Text
+  contibution_title       String?               @mysql.VarChar(255)
+  contibution_description String?               @mysql.Text
+  tags                    String?               @mysql.VarChar(255)
+  type                    Int?                  @mysql.TinyInt
+  master_cell_id          Int?
+  created_at              DateTime              @default(now()) @mysql.Timestamp(0)
+  updated_at              DateTime              @default(now()) @mysql.Timestamp(0)
+  narratives_categories   narratives_categories @relation(fields: [category_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "narratives_ibfk_1")
+  narratives_age_groups   narratives_age_groups @relation(fields: [age_group_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "narratives_ibfk_2")
+  narratives              narratives?           @relation("narrativesTonarratives", fields: [master_cell_id], references: [id], onUpdate: Restrict, map: "narratives_ibfk_3")
+  other_narratives        narratives[]          @relation("narrativesTonarratives")
+
+  @@index([age_group_id], map: "age_group_id")
+  @@index([category_id], map: "category_id")
+  @@index([master_cell_id], map: "master_cell_id")
+}
+
+model narratives_age_groups {
+  id         Int          @id @default(autoincrement())
+  label      String       @mysql.VarChar(100)
+  min_age    Int?
+  max_age    Int?
+  narratives narratives[]
+}
+
+model narratives_categories {
+  id         Int          @id @default(autoincrement())
+  name       String       @mysql.VarChar(100)
+  narratives narratives[]
+}
+
 enum one_source_questions_question_type {
   radio
   checkbox
@@ -3643,4 +3679,11 @@ enum survey_info_survey_consent {
   Mandatory_consent             @map("Mandatory consent")
   Optional_consent              @map("Optional consent")
   No_consent_needed__anonymous_ @map("No consent needed (anonymous)")
+}
+
+enum narratives_status {
+  Live
+  Draft
+  Missing
+  Not_applicable @map("Not applicable")
 }
