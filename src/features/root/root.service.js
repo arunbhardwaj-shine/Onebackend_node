@@ -2,13 +2,14 @@ import prisma from "../../database/prisma/client.js";
 import Tracking from "../../database/models/mongodb/Tracking.js";
 import SymposiumTracking from "../../database/models/mongodb/SymposiumTracking.js";
 import VideoTracking from "../../database/models/mongodb/VideoTracking.js";
+import { validationResult, check } from "express-validator";
 
 import {
   getSelectedDatesQuery,
   getSelectedDatesMongoQuery,
-  getValidUserCount,
   getSelectedDatesFilters,
   ignoreIds,
+  getSelectedDatesQueryRaw,
 } from "../../core/utils/helper.js";
 import { countryRegionMap } from "../../core/utils/variables/countryRegionMap.js";
 import dayjs from "dayjs";
@@ -566,102 +567,84 @@ export const getDashboardDataService = async (createdBy) => {
     graph_data: parsedGraphData,
   };
 };
-
-export const processAnalytics = async (req) => {
-  const id = req.body.sectionId ? parseInt(req.body.sectionId) : null;
-  let method = req.body.sectionName ?? "";
-
-  if (method === "HCPs") {
-    return countryRegistrationV2(req);
+export const validateAnalytics = [
+  check("sectionName").notEmpty().withMessage("sectionName is required"),
+];
+export const processAnalytics = async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      status: 400,
+      message: "error",
+      error: errors.array(),
+    });
   }
 
-  method = methodMapping[method] ?? method;
-
-  const dataSymposiumId = req.body.symposiumId ?? null;
-  const isRatingPage = req.body.isRatingPage ?? "";
+  const sectionName = req.body.sectionName || "";
+  const sectionId = req.body.sectionId ? parseInt(req.body.sectionId) : null;
+  const symposiumId = req.body.symposiumId
+    ? parseInt(req.body.symposiumId)
+    : null;
+  const isRatingPage = req.body.isRatingPage || "";
   let year =
     req.body.year && req.body.year !== "all" ? parseInt(req.body.year) : "all";
 
-  let allUsers = [];
+  let method = sectionName;
+  if (method === "HCPs") {
+    return res.json(await countryRegistrationV2(req));
+  }
 
+  method = methodMapping[method] || method;
+  let allUsers = [];
+  
   if (["rating", "symposium-rating"].includes(method)) {
-    allUsers = getUsersRatingQuery(id, isRatingPage, dataSymposiumId);
+    allUsers = await getUsersRatingQuery(sectionId, isRatingPage, symposiumId, req);
+    
   } else if (method === "Your opinion") {
     year = parseInt(year);
-    allUsers = await getUserAnswersWithOptions(year, id);
+    
+    allUsers = await getUserAnswersWithOptions(year, sectionId);
+    console.log("User answers fetched:", allUsers);
+
   } else if (method === "Symposium Materials") {
     year = parseInt(year);
-
-    const [activity, titles, liveStatus] = await symposiumMaterialAnalytics(
-      dataSymposiumId,
-      id,
+    allUsers = await symposiumMaterialAnalytics(symposiumId, sectionId, year, req);
+  } else {
+    const [activity, titles, liveStatus] = await getActivityQuery(
+      method,
+      sectionId,
       year
     );
 
     const userIds = activity.map((a) => a.user_id);
-    const usersArray = await prisma.users.findMany({
+    const users = await prisma.users.findMany({
       where: { id: { in: userIds } },
       select: { id: true, name: true, email: true, country: true },
     });
 
-    // Convert to key-value by ID
-    const users = {};
-    usersArray.forEach((user) => {
-      users[user.id] = user;
-    });
+    const userMap = Object.fromEntries(users.map((u) => [u.id, u]));
+    const activityData = activity.filter((a) => userMap[a.user_id]);
 
-    const activityData = activity.filter((a) => users[a.user_id]);
+    allUsers = buildUserActivityData(method, activityData, userMap);
 
-    allUsers = buildUserActivityData(method, activityData, users);
-  } else {
-    const [activity, titles, liveStatus] = await getActivityQuery(
-      method,
-      id,
-      year,
-      req
-    );
-
-    const userIds = activity.map((item) => item.user_id);
-
-    let users = await prisma.users.findMany({
-      where: {
-        id: { in: userIds },
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        country: true,
-      },
-    });
-
-    users = users.reduce((acc, user) => {
-      acc[user.id] = user;
-      return acc;
-    }, {});
-    let userIdsFromUsers = Object.values(users).map((u) => u.id);
-
-    let activityData = activity.filter((a) =>
-      userIdsFromUsers.includes(a.user_id)
-    );
-
-    allUsers = buildUserActivityData(method, activityData, users);
-
-    for (let entry of allUsers) {
-      entry.title = titles[entry.article_id] ?? "Unknown Title";
-    }
-    for (let entry of allUsers) {
-      entry.live_status = liveStatus[entry.article_id] ?? "Unknown Status";
-    }
+    allUsers = allUsers.map((entry) => ({
+      ...entry,
+      title: titles[entry.article_id] || "Unknown Title",
+      live_status: liveStatus[entry.article_id] || "Unknown Status",
+    }));
   }
 
-  return allUsers;
+  return res.json({
+    status: 200,
+    message: "All Data",
+    data: allUsers,
+  });
 };
-
 async function symposiumMaterialAnalytics(
   symposiumId,
   key = null,
-  year = "all"
+  year = "all",
+  req
 ) {
   let activity;
 
@@ -683,7 +666,7 @@ async function symposiumMaterialAnalytics(
     }
   }
 
-  const selectedDates = getSelectedDatesFilters();
+  const selectedDates = getSelectedDatesFilters(req);
 
   if (year !== null) {
     activity = activity.filter((doc) => doc.year === year);
@@ -811,10 +794,10 @@ const buildUserActivityData = (method, activityData, users) => {
   return sortedUsers;
 };
 
-async function getUserAnswersWithOptions(year = null, id = 0) {
-  const ignoreList = await ignoreIds();
+export async function getUserAnswersWithOptions(year = null, id = 0, req) {
+  console.log("Fetching user answers with options...",getSelectedDatesQuery("created_at", year, req));
   let questions = await prisma.one_source_questions.findMany({
-    where: id ? { id } : {},
+    where: id ? { id: Number(id) } : {},
     orderBy: { id: "desc" },
     include: {
       options: {
@@ -824,7 +807,6 @@ async function getUserAnswersWithOptions(year = null, id = 0) {
           question_option: true,
           created_at: true,
           user_answers: {
-            where: commonQuery(ignoreList, year), // replicate your PHP commonQuery(year)
             select: {
               option_id: true,
               user_id: true,
@@ -836,39 +818,36 @@ async function getUserAnswersWithOptions(year = null, id = 0) {
     },
   });
 
-  // apply same filter logic like getSelectedDatesQuery
-  // questions = getSelectedDatesQuery(questions, "created_at");
+  const data = [];
 
-  let data = [];
-
+  console.log("Total questions fetched:", questions);
   for (const question of questions) {
     let userIds = [];
-    let optionsMapping = {};
+    const optionsMapping = {};
 
-    for (const options of question.options) {
-      optionsMapping[options.id] = options.question_option;
-
-      for (const answer of options.user_answers) {
-        userIds.push(answer.user_id);
+    for (const opt of question.options) {
+      optionsMapping[opt.id] = opt.question_option;
+      for (const ans of opt.user_answers) {
+        userIds.push(ans.user_id);
       }
     }
 
-    userIds = await getValidUserCount(userIds);
+    const validUserIds = await getValidUserCount(userIds);
 
-    // Fetch users that are still valid
     const users = await prisma.users.findMany({
-      where: { id: { in: Array.isArray(userIds) ? userIds : [] } },
+      where: { id: { in: validUserIds } },
       select: { id: true, name: true, email: true, country: true },
     });
 
-    const userMapping = {};
-    for (const user of users) {
-      userMapping[user.id] = user;
-    }
+    const userMapping = users.reduce((acc, user) => {
+      acc[user.id] = user;
+      return acc;
+    }, {});
 
-    for (const options of question.options) {
-      for (const answer of options.user_answers) {
-        const user = userMapping[answer.user_id] ?? null;
+    // Step 3: Build response data
+    for (const opt of question.options) {
+      for (const ans of opt.user_answers) {
+        const user = userMapping[ans.user_id];
         if (user) {
           let tempData = {
             article_id: question.id,
@@ -877,18 +856,14 @@ async function getUserAnswersWithOptions(year = null, id = 0) {
             country: user.country,
             title: question.question_title ?? "",
             live_status: question.live_status ?? "",
-            answer: options.question_option,
-            answer_created_at: answer.created_at
-              ? dayjs(answer.created_at).format("DD MMMM YYYY hh:mm A")
-              : "",
-            created_at: answer.created_at
-              ? dayjs(answer.created_at).format("DD MMMM YYYY hh:mm A")
-              : "",
+            answer: opt.question_option,
+            answer_created_at: dayjs(ans.created_at).format("DD MMMM YYYY hh:mm A"),
+            created_at: dayjs(ans.created_at).format("DD MMMM YYYY hh:mm A"),
           };
 
           if (id) {
-            tempData.article_id = options.id;
-            tempData.title = options.question_option;
+            tempData.article_id = opt.id;
+            tempData.title = opt.question_option;
           }
 
           data.push(tempData);
@@ -896,10 +871,21 @@ async function getUserAnswersWithOptions(year = null, id = 0) {
       }
     }
   }
+
   return data;
 }
 
-export function getUsersRatingQuery(videoId, rating, symposiumId = null) {
+async function getValidUserCount(userIds) {
+  if (!userIds.length) return [];
+  const users = await prisma.users.findMany({
+    where: { id: { in: userIds } },
+    select: { id: true },
+  });
+  return users.map((u) => u.id);
+}
+
+
+export async function getUsersRatingQuery(videoId, rating, symposiumId = null, req) {
   let query = `
         SELECT 
             one_source_ratings.user_id,
@@ -921,16 +907,19 @@ export function getUsersRatingQuery(videoId, rating, symposiumId = null) {
     params.push(symposiumId);
   }
 
-  const { dateQuery, dateParams } = getSelectedDatesQuery(
-    "one_source_ratings.created_at"
+  const { sql, params: dateParams } = getSelectedDatesQueryRaw(
+    "one_source_ratings.created_at",
+    null,
+    0,
+    req
   );
 
-  if (dateQuery) {
-    query += " AND " + dateQuery;
-    params.push(...dateParams);
-  }
+  query += " " + sql;
+  params.push(...dateParams);
 
-  return { query, params };
+  const results = await prisma.$queryRawUnsafe(query, ...params);
+
+  return results;
 }
 
 async function getActivityQuery(method, id, year = null, req) {
@@ -968,7 +957,7 @@ async function getActivityQuery(method, id, year = null, req) {
     return [Tracking.find({ id: 0 }), {}, {}];
   }
 
-  model = getSelectedDatesQuery(model, "created_at", year);
+  // model = getSelectedDatesQuery(model, "created_at", year);
   console.log("model", model);
   let postIds, titles, liveStatus;
 
@@ -1087,3 +1076,25 @@ const methodMapping = {
   "Symposium Materials": "Symposium Materials",
   "Event materials": "Event-materials",
 };
+
+function calculateTimeSpent(startTime, endTime) {
+  const start = new Date(startTime).getTime();
+  const end = new Date(endTime).getTime();
+  const diff = Math.max(end - start, 0);
+  return diff;
+}
+
+    function formatTimeSpent(totalMilliseconds) {
+        const totalSeconds = Math.floor(totalMilliseconds / 1000);
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+        const seconds = totalSeconds % 60;
+
+        if (hours > 0) {
+            return `${hours} Hr, ${minutes} min, ${seconds} sec`;
+        } else if (minutes > 0) {
+            return `${minutes} min, ${seconds} sec`;
+        }
+
+        return `${seconds} sec`;
+    }

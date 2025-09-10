@@ -335,71 +335,98 @@ export function getPdfIds() {
   ];
 }
 
-export function getSelectedDatesQuery(
-  query,
-  column = "Created",
-  year = 0,
-  req
-) {
-  let selectedDates;
-
-  if (year !== 0) {
-    selectedDates = [year];
-  } else {
-    selectedDates = getSelectedDatesFilters(req);
-  }
-
-  if (selectedDates.length > 0) {
-    if (column === "registrering") {
-      return query.whereIn(
-        query.client.raw("YEAR(FROM_UNIXTIME(registrering))"),
-        selectedDates
-      );
-    }
-    return query.whereIn(query.client.raw(`YEAR(${column})`), selectedDates);
-  }
-
-  return query;
-}
-
 export function getSelectedDatesFilters(req) {
-  const filters = req.session?.filters || { selected_date: [] };
+  let selectedDates = [];
 
-  if (req.query.selectedDates && req.query.selectedDates.trim() !== "") {
-    let selectedDates = req.query.selectedDates;
-
-    if (typeof selectedDates === "string") {
-      selectedDates = selectedDates
+  if (req.query.selectedDates && req.query.selectedDates.length > 0) {
+    if (typeof req.query.selectedDates === "string") {
+      selectedDates = req.query.selectedDates
         .split(",")
-        .map((d) => d.trim())
-        .filter((d) => d !== "");
+        .map(d => d.trim())
+        .filter(Boolean);
+    } else {
+      selectedDates = Array.isArray(req.query.selectedDates)
+        ? req.query.selectedDates
+        : [];
     }
-    return selectedDates;
-  } else if (req.query.year && req.query.year !== "all") {
+    return selectedDates.map(Number); // convert to int
+  }
+
+  if (req.query.year && req.query.year !== "all") {
     let year = req.query.year;
 
-    if (typeof year === "string") {
-      year = year
-        .split(",")
-        .map((d) => d.trim())
-        .filter((d) => d !== "");
-    }
-
-    if (Array.isArray(year)) {
-      return year.map((d) => parseInt(d, 10)).filter((n) => !isNaN(n));
+    if (typeof year === "string" && year.includes(",")) {
+      return year.split(",").map(y => parseInt(y.trim(), 10));
     }
 
     return [parseInt(year, 10)];
   }
 
-  let selectedDates = (filters.selected_date || []).map((d) => parseInt(d, 10));
-  selectedDates = selectedDates.filter((n) => !isNaN(n));
+  // Default: no filters
+  return [];
+}
 
-  if (selectedDates.length > 0) {
-    return selectedDates;
+export function getSelectedDatesQuery(where = {}, column = "createdAt", year = 0, req = null) {
+  let selectedDates = [];
+
+  if (year !== 0) {
+    selectedDates = [parseInt(year, 10)];
+  } else if (req) {
+    selectedDates = getSelectedDatesFilters(req);
   }
 
-  return [];
+  
+  if (selectedDates.length > 0) {
+    return {
+      ...where,
+      [column]: {
+        gte: new Date(`${Math.min(...selectedDates)}-01-01T00:00:00.000Z`),
+        lte: new Date(`${Math.max(...selectedDates)}-12-31T23:59:59.999Z`),
+      },
+    };
+  }
+
+  return where;
+}
+
+export function getSelectedDatesQueryRaw(column = "created_at", alias = null, year = 0, req = null) {
+  let selectedDates = [];
+
+  if (year !== 0) {
+    selectedDates = [parseInt(year, 10)];
+  } else if (req) {
+    if (req.query.selectedDates && req.query.selectedDates.length > 0) {
+      if (typeof req.query.selectedDates === "string") {
+        selectedDates = req.query.selectedDates
+          .split(",")
+          .map(d => parseInt(d.trim(), 10))
+          .filter(Boolean);
+      } else {
+        selectedDates = Array.isArray(req.query.selectedDates)
+          ? req.query.selectedDates.map(Number)
+          : [];
+      }
+    } else if (req.query.year && req.query.year !== "all") {
+      let yearVal = req.query.year;
+      if (typeof yearVal === "string" && yearVal.includes(",")) {
+        selectedDates = yearVal.split(",").map(y => parseInt(y.trim(), 10));
+      } else {
+        selectedDates = [parseInt(yearVal, 10)];
+      }
+    }
+  }
+
+  if (selectedDates.length > 0) {
+    const yearsList = selectedDates.filter(y => !isNaN(y));
+    if (yearsList.length > 0) {
+      return {
+        sql: `AND YEAR(${alias || column}) IN (${yearsList.map(() => "?").join(",")})`,
+        params: yearsList,
+      };
+    }
+  }
+
+  return { sql: "", params: [] };
 }
 
 export function getSelectedDatesMongoQuery(query, year = null) {

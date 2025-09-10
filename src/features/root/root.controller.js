@@ -36,7 +36,7 @@ export const getAnalytics =
     });
   }
 
-  const allUsers = await globalApiService.processAnalytics(req);
+  const allUsers = await globalApiService.processAnalytics(req, res);
 
   return res.json({
     status: 200,
