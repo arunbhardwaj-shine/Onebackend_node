@@ -21,20 +21,20 @@ export const getBaseSearchQuery = (
   searchColumns = [],
   extraWhere = {}
 ) => {
-  let page = Math.max(parseInt(req.query.page) || 1, 1);
-  let perPage = Math.max(parseInt(req.query.per_page) || 10, 10);
+  let page = Math.max(parseInt(req.query?.page) || 1, 1);
+  let perPage = Math.max(parseInt(req.query?.per_page) || 10, 10);
 
-  if (req.query.download === "true") {
+  if (req.query?.download === "true") {
     page = 1;
     perPage = 1000000;
   }
 
-  const search = req.query.q || "";
-  const filter = req.query.filter ? JSON.parse(req.query.filter) : {};
+  const search = req.query?.q || "";
+  const filter = req.query?.filter ? JSON.parse(req.query.filter) : {};
 
   const baseWhere = {
     ...extraWhere,
-    // user_id: req.owner?.authId || 0,
+    user_id: req.owner?.authId || 0,
   };
 
   if (search && searchColumns.length > 0) {

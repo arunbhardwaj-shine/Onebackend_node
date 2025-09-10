@@ -10,8 +10,8 @@ export const getYourOpinions = asyncHandler(async (req, res) => {
     if (!question) return sendResponse(res, 404, "Your opinions not found");
     return sendResponse(res, 200, "Your opinions retrieved", question);
   }
-  const { questions, pagination ,filter } = await yourOpinionService.getAllYourOpinions(req);
-  return sendResponse(res, 200, "Your opinions retrieved", { questions, pagination });
+  const data = await yourOpinionService.getAllYourOpinions(req);
+  return sendResponse(res, 200, "Your opinions retrieved", data);
 });
 
 export const createUpdateYourOpinion = asyncHandler(async (req, res) => {

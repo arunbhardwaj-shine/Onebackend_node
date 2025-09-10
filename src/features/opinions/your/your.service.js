@@ -1,7 +1,9 @@
 import { validationResult } from "express-validator";
 import prisma from "../../../database/prisma/client.js";
-
-
+import {
+  getBaseSearchQuery,
+  getSelectedDatesMongoQuery,
+} from "../../../core/utils/helper.js";
 
 export const getAllYourOpinions = async (req, res) => {
   try {
@@ -9,64 +11,75 @@ export const getAllYourOpinions = async (req, res) => {
 
     if (id) {
       const question = await prisma.one_source_questions.findUnique({
-        where: { id },
-        include: {
-          options: { where: { deleted_at: null } },
-          one_source_user_answers: true,
-        },
+        where: { id: Number(id) },
+        include: { options: true },
       });
 
-      if (!question) return { message: "Question not found" };
-
-      return { question };
+      return res.status(200).json({
+        success: true,
+        data: { question },
+      });
     }
 
+    const { pagination, where, orderBy } = getBaseSearchQuery(req, [
+      "question_title",
+    ]);
+
+    // Fetch questions with userAnswers
     const questions = await prisma.one_source_questions.findMany({
-      where: { user_id: req.owner.authId },
+      where,
       include: {
-        options: { where: { deleted_at: null } },
         one_source_user_answers: {
-          select: { user_id: true, question_id: true },
+          select: { question_id: true, user_id: true },
         },
       },
       orderBy: { created_at: "desc" },
+      ...pagination,
     });
 
-    const allUserIds = [
-      ...new Set(
-        questions.flatMap((q) =>
-          q.one_source_user_answers.map((ua) => ua.user_id)
-        )
-      ),
-    ];
+    const questionsWithUserCount = await Promise.all(
+      questions.map(async (question) => {
+        const userIds = question.one_source_user_answers.map(
+          (ua) => ua.user_id
+        );
 
-    const validUsers = await prisma.users.findMany({
-      where: { id: { in: allUserIds } },
-      select: { id: true },
-    });
-    const validUserSet = new Set(validUsers.map((u) => u.id));
+        const validUserCount = await getValidUserCount(userIds);
 
-    const enrichedQuestions = questions.map((question) => {
-      const validCount = question.one_source_user_answers.filter((ua) =>
-        validUserSet.has(ua.user_id)
-      ).length;
-
-      return {
-        ...question,
-        user_answer_count: validCount,
-      };
-    });
+        return {
+          ...question,
+          user_answer_count: validUserCount,
+          one_source_user_answers: undefined,
+        };
+      })
+    );
 
     return {
-      questions: enrichedQuestions,
+      questions: questionsWithUserCount,
+      pagination,
       filter: await getFilters(),
     };
   } catch (e) {
-    console.error("Error retrieving your opinions:", e);
-    return { message: e.message };
+    console.log(e, "e");
+
+    return {
+      success: false,
+      message: `An unexpected error occurred: ${e.message}`,
+    };
   }
 };
 
+const getValidUserCount = async (userIds) => {
+  if (!userIds || userIds.length === 0) return 0;
+
+  const users = await prisma.users.findMany({
+    where: { id: { in: userIds } },
+    select: { id: true },
+  });
+
+  const validIds = users.map((u) => u.id);
+
+  return userIds.filter((id) => validIds.includes(id)).length;
+};
 
 export const createOrUpdateYourOpinion = async (req) => {
   const errors = validationResult(req);
@@ -84,7 +97,7 @@ export const createOrUpdateYourOpinion = async (req) => {
   const { question_title, question_type, option } = req.body;
   const id = req.params.id ? parseInt(req.params.id, 10) : null;
   // const userId = req.body.frontendId || req.user?.id || 0;
-    const userId = req.owner.authId;
+  const userId = req.owner.authId;
 
   const result = await prisma.$transaction(async (tx) => {
     let question;
@@ -195,29 +208,34 @@ export const destroyQuestion = async (req) => {
 };
 
 export const getFilters = async (req) => {
-    // Fetch distinct question types from the database
+  try {
     const filters = await prisma.one_source_questions.findMany({
-      distinct: ['question_type'],
+      distinct: ["question_type"],
       select: { question_type: true },
+      where: {
+        deleted_at: null, // optional if you're using soft deletes
+      },
     });
 
-    // Extract question_type values into an array
-    const types = filters.map(item => item.question_type);
+    const types = filters.map((item) => item.question_type);
 
-    // Map DB values to labels (optional)
     const typeLabels = {
-      checkbox: 'Multiple choices',
-      radio: 'Single choice',
-      text: 'Free text',
+      checkbox: "Multiple choices",
+      radio: "Single choice",
+      text: "Free text",
     };
 
-    // If you want labels instead of raw DB values, uncomment below:
-    const mappedFilters = types.map(type => typeLabels[type] || type);
+    const mappedFilters = types.map((type) => typeLabels[type] || type);
+    console.log(mappedFilters);
 
     return {
-      status: 200,
-      data : {'Question type': mappedFilters},
+      "Question type": mappedFilters,
     };
- 
-}
+  } catch (error) {
+    console.log(error);
 
+    return {
+      "Question type": mappedFilters,
+    };
+  }
+};
