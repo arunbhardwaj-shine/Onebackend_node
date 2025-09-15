@@ -34,8 +34,7 @@ export const getBaseSearchQuery = (
   const filter = req.query?.filter ? JSON.parse(req.query.filter) : {};
 
   const baseWhere = {
-    ...extraWhere,
-    user_id: req.owner?.authId || 0,
+    ...extraWhere
   };
 
   if (search && searchColumns.length > 0) {

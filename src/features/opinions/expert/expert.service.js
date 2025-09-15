@@ -1,7 +1,9 @@
-import { getBaseSearchQuery, getSelectedDatesMongoQuery } from "../../../core/utils/helper.js";
+import {
+  getBaseSearchQuery,
+  getSelectedDatesMongoQuery,
+} from "../../../core/utils/helper.js";
 import prisma from "../../../database/prisma/client.js";
 import VideoTracking from "../../../database/models/mongodb/VideoTracking.js";
-
 
 export const getVideosWithRatings = async (userId) => {
   const videos = await prisma.one_source_videos.findMany({
@@ -24,7 +26,16 @@ export const getVideosWithRatings = async (userId) => {
   });
 
   return videos.map(
-    ({ id, heading, sub_heading, video_url, poster_url, video_duration, created_at, ratings }) => ({
+    ({
+      id,
+      heading,
+      sub_heading,
+      video_url,
+      poster_url,
+      video_duration,
+      created_at,
+      ratings,
+    }) => ({
       id,
       title: heading,
       subtitle: sub_heading,
@@ -51,11 +62,14 @@ export const getExpertOpinions = async (req, res) => {
         where: { id: Number(id) },
       });
 
-      if (!video) return { success: false, status: 404, message: "Post not found." };
+      if (!video)
+        return { success: false, status: 404, message: "Post not found." };
       return { success: true, status: 200, data: video };
     }
 
-    const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"]);
+    const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
+      user_id: req.owner?.authId || 0,
+    });
     const select = {
       id: true,
       heading: true,
@@ -66,44 +80,50 @@ export const getExpertOpinions = async (req, res) => {
       created_at: true,
     };
 
-    const [videosRaw,total] = await Promise.all([ prisma.one_source_videos.findMany({
-      where,
-      select,
-      orderBy: { created_at: "desc" },
-      ...pagination,
-    }),
-    prisma.one_source_videos.count({ where }),
-  ]);
+    const [videosRaw, total] = await Promise.all([
+      prisma.one_source_videos.findMany({
+        where,
+        select,
+        orderBy: { created_at: "desc" },
+        ...pagination,
+      }),
+      prisma.one_source_videos.count({ where }),
+    ]);
 
-    const videoIds = videosRaw.map(v => v.id);
-    let activity = await VideoTracking.find({ action: "Expert opinions", article_id: { $in: videoIds } })
-    const userIds = [...new Set(activity.map(a => a.user_id))];
+    const videoIds = videosRaw.map((v) => v.id);
+    let activity = await VideoTracking.find({
+      action: "Expert opinions",
+      article_id: { $in: videoIds },
+    });
+    const userIds = [...new Set(activity.map((a) => a.user_id))];
     const usersDataArr = await prisma.users.findMany({
       where: { id: { in: userIds } },
     });
-    const usersData = Object.fromEntries(usersDataArr.map(u => [u.id, u]));
-    activity = activity.filter(a => usersData[a.user_id]);
+    const usersData = Object.fromEntries(usersDataArr.map((u) => [u.id, u]));
+    activity = activity.filter((a) => usersData[a.user_id]);
     const groupedCounts = {};
     const allCountsData = {};
-    activity.forEach(a => {
+    activity.forEach((a) => {
       if (!groupedCounts[a.article_id]) groupedCounts[a.article_id] = new Set();
       groupedCounts[a.article_id].add(a.user_id);
-      
+
       allCountsData[a.article_id] = (allCountsData[a.article_id] || 0) + 1;
     });
     const videoTimes = {};
-    activity.forEach(v => {
+    activity.forEach((v) => {
       const start = new Date(v.video_start_time);
       const end = v.video_end_time ? new Date(v.video_end_time) : start;
       const diff = Math.max(0, (end - start) / 1000);
       videoTimes[v.article_id] = (videoTimes[v.article_id] || 0) + diff;
     });
 
-    const formatTime = secs => {
+    const formatTime = (secs) => {
       const h = Math.floor(secs / 3600);
       const m = Math.floor((secs % 3600) / 60);
       const s = Math.floor(secs % 60);
-      return `${h ? h + " hr " : ""}${m ? m + " min " : ""}${s ? s + " sec" : "0 sec"}`;
+      return `${h ? h + " hr " : ""}${m ? m + " min " : ""}${
+        s ? s + " sec" : "0 sec"
+      }`;
     };
 
     const videoTimesFormatted = {};
@@ -116,7 +136,7 @@ export const getExpertOpinions = async (req, res) => {
     });
     const validUserIds = Object.keys(usersData).map(Number);
     const videosRatingsCount = {};
-    ratings.forEach(r => {
+    ratings.forEach((r) => {
       if (validUserIds.includes(r.user_id) && r.rating >= 1 && r.rating <= 5) {
         if (!videosRatingsCount[r.video_id]) {
           videosRatingsCount[r.video_id] = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -124,9 +144,15 @@ export const getExpertOpinions = async (req, res) => {
         videosRatingsCount[r.video_id][r.rating]++;
       }
     });
-    const videos = videosRaw.map(video => {
+    const videos = videosRaw.map((video) => {
       const id = video.id;
-      const ratingsData = videosRatingsCount[id] || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+      const ratingsData = videosRatingsCount[id] || {
+        1: 0,
+        2: 0,
+        3: 0,
+        4: 0,
+        5: 0,
+      };
       const totalUsers = Object.values(ratingsData).reduce((a, b) => a + b, 0);
       const weightedSum = Object.entries(ratingsData).reduce(
         (sum, [rate, count]) => sum + rate * count,
@@ -139,16 +165,20 @@ export const getExpertOpinions = async (req, res) => {
         totalViews: allCountsData[id] || 0,
         time_spent: videoTimesFormatted[id] || "0 sec",
         ratings: ratingsData,
-        whole_rating: totalUsers > 0 ? +(weightedSum / totalUsers).toFixed(2) : 0,
+        whole_rating:
+          totalUsers > 0 ? +(weightedSum / totalUsers).toFixed(2) : 0,
       };
     });
 
-    return { videos,   pagination: {
-      current_page: meta.page,
-      per_page: meta.perPage,
-      total,
-      last_page: Math.ceil(total / meta.perPage),
-    }, };
+    return {
+      videos,
+      pagination: {
+        current_page: meta.page,
+        per_page: meta.perPage,
+        total,
+        last_page: Math.ceil(total / meta.perPage),
+      },
+    };
   } catch (err) {
     return {
       success: false,

@@ -287,11 +287,12 @@ export const getSymposiumMaterials = async (req, id) => {
   });
 
   if (!symposium) {
-    return { success: false, status: 404, message: "Symposium not found." };
+    return "Symposium not found.";
   }
 
   const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
     symposium_id: Number(id),
+    // user_id: req.owner?.authId || 0,
   });
 
   const [videos, total] = await Promise.all([
@@ -408,18 +409,14 @@ export const getSymposiumMaterials = async (req, id) => {
   const symposiumMaterials = await symposiumMaterialAnalytics(id);
 
   return {
-    success: true,
-    status: 200,
-    data: {
-      heading: symposium.heading,
-      symposiumVideo: updatedVideos,
-      symposiumMaterials,
-      pagination: {
-        current_page: meta.page,
-        per_page: meta.perPage,
-        total,
-        last_page: Math.ceil(total / meta.perPage),
-      },
+    heading: symposium.heading,
+    symposiumVideo: updatedVideos,
+    symposiumMaterials,
+    pagination: {
+      current_page: meta.page,
+      per_page: meta.perPage,
+      total,
+      last_page: Math.ceil(total / meta.perPage),
     },
   };
 };

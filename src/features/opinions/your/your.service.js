@@ -21,9 +21,13 @@ export const getAllYourOpinions = async (req, res) => {
       });
     }
 
-    const { pagination, where, orderBy } = getBaseSearchQuery(req, [
-      "question_title",
-    ]);
+    const { pagination, where, orderBy } = getBaseSearchQuery(
+      req,
+      ["question_title"],
+      {
+        user_id: req.owner.authId,
+      }
+    );
 
     // Fetch questions with userAnswers
     const questions = await prisma.one_source_questions.findMany({

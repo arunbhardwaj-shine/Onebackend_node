@@ -86,6 +86,7 @@ export const getAllHighlights = async (req, userId) => {
   };
   const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
     section_type: sectionType,
+    user_id: userId,
   });
   // console.log({ where, pagination, meta });
   const [posts, total] = await prisma.$transaction([

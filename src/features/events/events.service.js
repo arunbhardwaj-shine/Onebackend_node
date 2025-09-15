@@ -75,7 +75,9 @@ export const getAllEvents = async (req, ownerId) => {
     timezone: true,
     address: true,
   };
-  const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], );
+  const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], 
+    { user_id: ownerId }
+  );
   const [events, total] = await Promise.all([
     prisma.one_source_events.findMany({
       where,
