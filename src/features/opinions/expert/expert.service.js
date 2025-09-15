@@ -1,9 +1,14 @@
 import {
   getBaseSearchQuery,
+  getImageUrl,
   getSelectedDatesMongoQuery,
 } from "../../../core/utils/helper.js";
 import prisma from "../../../database/prisma/client.js";
 import VideoTracking from "../../../database/models/mongodb/VideoTracking.js";
+import {
+  getFormattedDate,
+  getUploadedAt,
+} from "../../../core/utils/datetime.js";
 
 export const getVideosWithRatings = async (userId) => {
   const videos = await prisma.one_source_videos.findMany({
@@ -53,140 +58,148 @@ export const getVideoById = (id, ownerId) =>
     where: { id: Number(id), user_id: ownerId },
   });
 
-export const getExpertOpinions = async (req, res) => {
-  try {
-    const { id } = req.params;
+export const getExpertOpinions = async (req) => {
+  const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
+    user_id: req.owner?.authId || 0,
+  });
 
-    if (id) {
-      const video = await prisma.one_source_videos.findUnique({
-        where: { id: Number(id) },
-      });
+  const select = {
+    id: true,
+    heading: true,
+    sub_heading: true,
+    video_url: true,
+    poster_url: true,
+    video_duration: true,
+    user_id: true,
+    live_status: true,
+    position: true,
+    updated_at: true,
+    created_at: true,
+  };
 
-      if (!video)
-        return { success: false, status: 404, message: "Post not found." };
-      return { success: true, status: 200, data: video };
-    }
-
-    const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
-      user_id: req.owner?.authId || 0,
-    });
-    const select = {
-      id: true,
-      heading: true,
-      sub_heading: true,
-      video_url: true,
-      poster_url: true,
-      video_duration: true,
-      created_at: true,
-    };
-
-    const [videosRaw, total] = await Promise.all([
-      prisma.one_source_videos.findMany({
-        where,
-        select,
-        orderBy: { created_at: "desc" },
-        ...pagination,
-      }),
-      prisma.one_source_videos.count({ where }),
-    ]);
-
-    const videoIds = videosRaw.map((v) => v.id);
-    let activity = await VideoTracking.find({
-      action: "Expert opinions",
-      article_id: { $in: videoIds },
-    });
-    const userIds = [...new Set(activity.map((a) => a.user_id))];
-    const usersDataArr = await prisma.users.findMany({
-      where: { id: { in: userIds } },
-    });
-    const usersData = Object.fromEntries(usersDataArr.map((u) => [u.id, u]));
-    activity = activity.filter((a) => usersData[a.user_id]);
-    const groupedCounts = {};
-    const allCountsData = {};
-    activity.forEach((a) => {
-      if (!groupedCounts[a.article_id]) groupedCounts[a.article_id] = new Set();
-      groupedCounts[a.article_id].add(a.user_id);
-
-      allCountsData[a.article_id] = (allCountsData[a.article_id] || 0) + 1;
-    });
-    const videoTimes = {};
-    activity.forEach((v) => {
-      const start = new Date(v.video_start_time);
-      const end = v.video_end_time ? new Date(v.video_end_time) : start;
-      const diff = Math.max(0, (end - start) / 1000);
-      videoTimes[v.article_id] = (videoTimes[v.article_id] || 0) + diff;
-    });
-
-    const formatTime = (secs) => {
-      const h = Math.floor(secs / 3600);
-      const m = Math.floor((secs % 3600) / 60);
-      const s = Math.floor(secs % 60);
-      return `${h ? h + " hr " : ""}${m ? m + " min " : ""}${
-        s ? s + " sec" : "0 sec"
-      }`;
-    };
-
-    const videoTimesFormatted = {};
-    for (let [id, sec] of Object.entries(videoTimes)) {
-      videoTimesFormatted[id] = formatTime(sec);
-    }
-    let ratings = await prisma.one_source_ratings.findMany({
-      where: { video_id: { in: videoIds } },
+  // Fetch videos and count in parallel
+  const [videosRaw, total] = await Promise.all([
+    prisma.one_source_videos.findMany({
+      where,
+      select,
       orderBy: { created_at: "desc" },
-    });
-    const validUserIds = Object.keys(usersData).map(Number);
-    const videosRatingsCount = {};
-    ratings.forEach((r) => {
-      if (validUserIds.includes(r.user_id) && r.rating >= 1 && r.rating <= 5) {
-        if (!videosRatingsCount[r.video_id]) {
-          videosRatingsCount[r.video_id] = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-        }
-        videosRatingsCount[r.video_id][r.rating]++;
+      ...pagination,
+    }),
+    prisma.one_source_videos.count({ where }),
+  ]);
+
+  const videoIds = videosRaw.map((v) => v.id);
+
+  // Fetch activity & related users
+  let activity = await VideoTracking.find({
+    action: "Expert opinions",
+    article_id: { $in: videoIds },
+  });
+  const userIds = [...new Set(activity.map((a) => a.user_id))];
+  const usersData = Object.fromEntries(
+    (
+      await prisma.users.findMany({ where: { id: { in: userIds } } })
+    ).map((u) => [u.id, u])
+  );
+
+  // Filter invalid activity
+  activity = activity.filter((a) => usersData[a.user_id]);
+
+  // Aggregate views & time spent
+  const groupedCounts = {};
+  const allCountsData = {};
+  const videoTimes = {};
+
+  activity.forEach((a) => {
+    if (!groupedCounts[a.article_id]) groupedCounts[a.article_id] = new Set();
+    groupedCounts[a.article_id].add(a.user_id);
+
+    allCountsData[a.article_id] = (allCountsData[a.article_id] || 0) + 1;
+    const start = new Date(`1970-01-01T${a.video_start_time || "0"}Z`);
+    const end = a.video_end_time ? new Date(`1970-01-01T${a.video_end_time}Z`) : start;
+    const diff = Math.max(0, (end - start) / 1000);
+    videoTimes[a.article_id] = (videoTimes[a.article_id] || 0) + diff;
+  });
+
+  const formatTime = (secs) => {
+    const h = Math.floor(secs / 3600);
+    const m = Math.floor((secs % 3600) / 60);
+    const s = Math.floor(secs % 60);
+    return `${h ? h + " hr " : ""}${m ? m + " min " : ""}${
+      s ? s + " sec" : "0 sec"
+    }`;
+  };
+
+  // Ratings aggregation
+  const ratings = await prisma.one_source_ratings.findMany({
+    where: { video_id: { in: videoIds } },
+    orderBy: { created_at: "desc" },
+  });
+  const validUserIds = new Set(Object.keys(usersData).map(Number));
+
+  const videosRatingsCount = {};
+  ratings.forEach((r) => {
+    if (validUserIds.has(r.user_id) && r.rating >= 1 && r.rating <= 5) {
+      if (!videosRatingsCount[r.video_id]) {
+        videosRatingsCount[r.video_id] = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
       }
-    });
-    const videos = videosRaw.map((video) => {
-      const id = video.id;
-      const ratingsData = videosRatingsCount[id] || {
-        1: 0,
-        2: 0,
-        3: 0,
-        4: 0,
-        5: 0,
-      };
-      const totalUsers = Object.values(ratingsData).reduce((a, b) => a + b, 0);
-      const weightedSum = Object.entries(ratingsData).reduce(
-        (sum, [rate, count]) => sum + rate * count,
-        0
-      );
+      videosRatingsCount[r.video_id][r.rating]++;
+    }
+  });
 
-      return {
-        ...video,
-        totalUniqueViews: groupedCounts[id]?.size || 0,
-        totalViews: allCountsData[id] || 0,
-        time_spent: videoTimesFormatted[id] || "0 sec",
-        ratings: ratingsData,
-        whole_rating:
-          totalUsers > 0 ? +(weightedSum / totalUsers).toFixed(2) : 0,
-      };
-    });
+  // Final response mapping
+  const videos = videosRaw.map((video) => {
+    const id = video.id;
+    const ratingsData = videosRatingsCount[id] || {
+      1: 0,
+      2: 0,
+      3: 0,
+      4: 0,
+      5: 0,
+    };
+    const totalUsers = Object.values(ratingsData).reduce((a, b) => a + b, 0);
+    const weightedSum = Object.entries(ratingsData).reduce(
+      (sum, [rate, count]) => sum + rate * count,
+      0
+    );
 
     return {
-      videos,
-      pagination: {
-        current_page: meta.page,
-        per_page: meta.perPage,
-        total,
-        last_page: Math.ceil(total / meta.perPage),
-      },
+      ...video,
+      totalUniqueViews: groupedCounts[id]?.size || 0,
+      totalViews: allCountsData[id] || 0,
+      time_spent: formatTime(videoTimes[id] || 0),
+      ratings: ratingsData,
+      whole_rating: totalUsers > 0 ? +(weightedSum / totalUsers).toFixed(2) : 0,
+      formatted_date: getFormattedDate(video.created_at),
+      uploaded_at: getUploadedAt(video.created_at),
+      poster_url: getImageUrl(video.poster_url, "video_posters"),
+      video_url: getImageUrl(video.video_url, "videos"),
+      video_duration: new Date(video.video_duration)
+        .toISOString()
+        .substr(11, 8),
+      date: new Date(video.created_at).toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      }),  created_at: new Date(video.created_at).toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      }),
     };
-  } catch (err) {
-    return {
-      success: false,
-      status: 500,
-      message: `Unexpected error: ${err.message}`,
-    };
-  }
+  });
+
+  return {
+    videos,
+    pagination: {
+      current_page: meta.page,
+      per_page: meta.perPage,
+      total,
+      last_page: Math.ceil(total / meta.perPage),
+    },
+  };
 };
+
 
 export const createOrUpdateExpertOpinion = async (data, id = null, ownerId) => {
   const finalData = {
