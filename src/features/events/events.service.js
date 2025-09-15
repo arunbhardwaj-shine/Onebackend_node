@@ -17,7 +17,7 @@ import {
   getTotalDays,
 } from "./eventService.js";
 // Shared utility function for event processing
-const processEvent = async (event,allCountsData,groupedCounts) => {
+const processEvent = async (event, allCountsData, groupedCounts) => {
   const startTime = event.start_time.toISOString().slice(11, 16);
   const endTime = event.end_time.toISOString().slice(11, 16);
   const formattedDate = dayjs(event.date).format("YYYY-MM-DD");
@@ -53,7 +53,6 @@ const processEvent = async (event,allCountsData,groupedCounts) => {
   };
 };
 
-
 export const getEventById = (id, ownerId) =>
   prisma.one_source_events.findFirst({
     where: { id: Number(id), user_id: ownerId },
@@ -75,37 +74,45 @@ export const getAllEvents = async (req, ownerId) => {
     timezone: true,
     address: true,
   };
-  const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], 
-    { user_id: ownerId }
-  );
+  const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
+    user_id: ownerId,
+  });
   const [events, total] = await Promise.all([
     prisma.one_source_events.findMany({
       where,
       select,
       orderBy: { created_at: "desc" },
       ...pagination,
-
     }),
     prisma.one_source_events.count({ where }),
   ]);
 
   const trackingData = await getTopViewedItem(events, "Event");
 
-  const updatedEvents = await Promise.all(events.map(async(event) => {
-    return processEvent(event, trackingData.allCountsData[event.id], trackingData.groupedCounts[event.id]);
-  }));
+  const updatedEvents = await Promise.all(
+    events.map(async (event) => {
+      return processEvent(
+        event,
+        trackingData.allCountsData[event.id],
+        trackingData.groupedCounts[event.id]
+      );
+    })
+  );
 
-  return { events: updatedEvents,   pagination: {
+  return {
+    events: updatedEvents,
+    filter: await getFilters(),
+    pagination: {
       current_page: meta.page,
       per_page: meta.perPage,
       total,
       last_page: Math.ceil(total / meta.perPage),
-    }, };
+    },
+  };
 };
 
 export const createOrUpdateEvent = async (data, id = null, ownerId) => {
   const isRegistered = data.is_registered === "Yes" || data.is_registered === 1;
-  
 
   const eventData = {
     heading: data.heading,
@@ -124,7 +131,7 @@ export const createOrUpdateEvent = async (data, id = null, ownerId) => {
 
   const updatedEvent = await prisma.$transaction(async (tx) => {
     const event = await tx.one_source_events.upsert({
-      where: { id: parseInt(id) || -1 , user_id: ownerId },
+      where: { id: parseInt(id) || -1, user_id: ownerId },
       update: eventData,
       create: eventData,
     });
@@ -163,7 +170,7 @@ export const createOrUpdateEvent = async (data, id = null, ownerId) => {
         },
       });
     }
-    
+
     return tx.one_source_events.findUnique({
       where: { id: event.id },
       include: {
@@ -193,3 +200,33 @@ export const deleteEvent = async (id, ownerId) => {
     },
   });
 };
+
+async function getFilters() {
+  const filterDateResult = await prisma.one_source_events.findMany({
+    select: { date: true },
+    distinct: ["date"],
+    orderBy: { date: "desc" },
+  });
+
+  const filterAddressResult = await prisma.one_source_events.findMany({
+    select: { address: true },
+    distinct: ["address"],
+    orderBy: { address: "asc" },
+  });
+
+  const filterDate = [
+    ...new Set(
+    filterDateResult.map((event) => event.date)
+  )];
+  const filterAddress = [
+    ...new Set(
+    filterAddressResult.map((event) => event.address)
+  )];
+
+  return {
+    Location: filterAddress,
+    Date: filterDate,
+    Status: ["Live", "Upcoming", "Ended"],
+  };
+}
+

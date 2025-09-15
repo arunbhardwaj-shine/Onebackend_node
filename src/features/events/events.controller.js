@@ -12,11 +12,8 @@ export const getEvents = asyncHandler(async (req, res) => {
     return sendResponse(res, 200, "Event retrieved successfully", event);
   }
 
-  const { events, pagination } = await eventService.getAllEvents(req, userId);
-  return sendResponse(res, 200, "Events retrieved successfully", {
-    events,
-    pagination,
-  });
+  const data = await eventService.getAllEvents(req, userId);
+  return sendResponse(res, 200, "Events retrieved successfully", data);
 });
 
 export const createUpdateEvent = asyncHandler(async (req, res) => {
