@@ -1,8 +1,9 @@
+// remove all comments before running linting/formatting tools
+
 import prisma from "../../database/prisma/client.js";
 import Tracking from "../../database/models/mongodb/Tracking.js";
 import SymposiumTracking from "../../database/models/mongodb/SymposiumTracking.js";
 import VideoTracking from "../../database/models/mongodb/VideoTracking.js";
-import { validationResult, check } from "express-validator";
 
 import {
   getSelectedDatesQuery,
@@ -26,7 +27,6 @@ export const totalHcpNew = async (req) => {
     year = null;
   }
 
-  // Query database with Prisma
   let graphData = await prisma.cis_hcp_graph.findMany({
     where: {
       uploaded_by: 0,
@@ -37,7 +37,6 @@ export const totalHcpNew = async (req) => {
     orderBy: { id: "asc" },
   });
 
-  // Handle month/year range
   const startMonthYear = "2023-05";
   let currentMonthYear = `${currentYear}-${String(
     new Date().getMonth() + 1
@@ -551,7 +550,6 @@ export const getDashboardDataService = async (createdBy) => {
 
   if (!result) return null;
 
-  // ✅ Fix graph_data formatting
   let parsedGraphData = null;
   try {
     parsedGraphData =
@@ -567,21 +565,10 @@ export const getDashboardDataService = async (createdBy) => {
     graph_data: parsedGraphData,
   };
 };
-export const validateAnalytics = [
-  check("sectionName").notEmpty().withMessage("sectionName is required"),
-];
-export const processAnalytics = async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return res.status(400).json({
-      status: 400,
-      message: "error",
-      error: errors.array(),
-    });
-  }
 
+export const processAnalytics = async (req, res) => {
   const sectionName = req.body.sectionName || "";
-  const sectionId = req.body.sectionId ? parseInt(req.body.sectionId) : null;
+  const sectionId = req.body.sectionId ? parseInt(req.body.sectionId) : 0;
   const symposiumId = req.body.symposiumId
     ? parseInt(req.body.symposiumId)
     : null;
@@ -591,24 +578,32 @@ export const processAnalytics = async (req, res) => {
 
   let method = sectionName;
   if (method === "HCPs") {
-    return res.json(await countryRegistrationV2(req));
+    return await countryRegistrationV2(req);
   }
 
   method = methodMapping[method] || method;
   let allUsers = [];
-  
+
   if (["rating", "symposium-rating"].includes(method)) {
-    allUsers = await getUsersRatingQuery(sectionId, isRatingPage, symposiumId, req);
-    
+    allUsers = await getUsersRatingQuery(
+      sectionId,
+      isRatingPage,
+      symposiumId,
+      req
+    );
   } else if (method === "Your opinion") {
     year = parseInt(year);
-    
+
     allUsers = await getUserAnswersWithOptions(year, sectionId);
     console.log("User answers fetched:", allUsers);
-
   } else if (method === "Symposium Materials") {
     year = parseInt(year);
-    allUsers = await symposiumMaterialAnalytics(symposiumId, sectionId, year, req);
+    allUsers = await symposiumMaterialAnalytics(
+      symposiumId,
+      sectionId,
+      year,
+      req
+    );
   } else {
     const [activity, titles, liveStatus] = await getActivityQuery(
       method,
@@ -630,15 +625,11 @@ export const processAnalytics = async (req, res) => {
     allUsers = allUsers.map((entry) => ({
       ...entry,
       title: titles[entry.article_id] || "Unknown Title",
-      live_status: liveStatus[entry.article_id] || "Unknown Status",
+      live_status: liveStatus[entry.article_id] || 0,
     }));
   }
 
-  return res.json({
-    status: 200,
-    message: "All Data",
-    data: allUsers,
-  });
+  return allUsers;
 };
 async function symposiumMaterialAnalytics(
   symposiumId,
@@ -795,7 +786,10 @@ const buildUserActivityData = (method, activityData, users) => {
 };
 
 export async function getUserAnswersWithOptions(year = null, id = 0, req) {
-  console.log("Fetching user answers with options...",getSelectedDatesQuery("created_at", year, req));
+  console.log(
+    "Fetching user answers with options...",
+    getSelectedDatesQuery("created_at", year, req)
+  );
   let questions = await prisma.one_source_questions.findMany({
     where: id ? { id: Number(id) } : {},
     orderBy: { id: "desc" },
@@ -857,7 +851,9 @@ export async function getUserAnswersWithOptions(year = null, id = 0, req) {
             title: question.question_title ?? "",
             live_status: question.live_status ?? "",
             answer: opt.question_option,
-            answer_created_at: dayjs(ans.created_at).format("DD MMMM YYYY hh:mm A"),
+            answer_created_at: dayjs(ans.created_at).format(
+              "DD MMMM YYYY hh:mm A"
+            ),
             created_at: dayjs(ans.created_at).format("DD MMMM YYYY hh:mm A"),
           };
 
@@ -884,8 +880,12 @@ async function getValidUserCount(userIds) {
   return users.map((u) => u.id);
 }
 
-
-export async function getUsersRatingQuery(videoId, rating, symposiumId = null, req) {
+export async function getUsersRatingQuery(
+  videoId = 0,
+  rating,
+  symposiumId = null,
+  req
+) {
   let query = `
         SELECT 
             one_source_ratings.user_id,
@@ -916,9 +916,7 @@ export async function getUsersRatingQuery(videoId, rating, symposiumId = null, r
 
   query += " " + sql;
   params.push(...dateParams);
-
   const results = await prisma.$queryRawUnsafe(query, ...params);
-
   return results;
 }
 
@@ -1084,17 +1082,17 @@ function calculateTimeSpent(startTime, endTime) {
   return diff;
 }
 
-    function formatTimeSpent(totalMilliseconds) {
-        const totalSeconds = Math.floor(totalMilliseconds / 1000);
-        const hours = Math.floor(totalSeconds / 3600);
-        const minutes = Math.floor((totalSeconds % 3600) / 60);
-        const seconds = totalSeconds % 60;
+function formatTimeSpent(totalMilliseconds) {
+  const totalSeconds = Math.floor(totalMilliseconds / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
 
-        if (hours > 0) {
-            return `${hours} Hr, ${minutes} min, ${seconds} sec`;
-        } else if (minutes > 0) {
-            return `${minutes} min, ${seconds} sec`;
-        }
+  if (hours > 0) {
+    return `${hours} Hr, ${minutes} min, ${seconds} sec`;
+  } else if (minutes > 0) {
+    return `${minutes} min, ${seconds} sec`;
+  }
 
-        return `${seconds} sec`;
-    }
+  return `${seconds} sec`;
+}
