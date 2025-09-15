@@ -4,24 +4,20 @@ import {
   getBaseSearchQuery,
   getSelectedDatesMongoQuery,
 } from "../../../core/utils/helper.js";
+import {
+  getFormattedDate,
+  getUploadedAt,
+} from "../../../core/utils/datetime.js";
 
-export const getAllYourOpinions = async (req, res) => {
+export const getYourOpinionById = (id) =>
+  prisma.one_source_questions.findUnique({
+    where: { id: Number(id) },
+    include: { options: true },
+  });
+
+export const getAllYourOpinions = async (req) => {
   try {
-    const { id } = req.params;
-
-    if (id) {
-      const question = await prisma.one_source_questions.findUnique({
-        where: { id: Number(id) },
-        include: { options: true },
-      });
-
-      return res.status(200).json({
-        success: true,
-        data: { question },
-      });
-    }
-
-    const { pagination, where, orderBy } = getBaseSearchQuery(
+    const { pagination, where, meta } = getBaseSearchQuery(
       req,
       ["question_title"],
       {
@@ -30,7 +26,7 @@ export const getAllYourOpinions = async (req, res) => {
     );
 
     // Fetch questions with userAnswers
-    const questions = await prisma.one_source_questions.findMany({
+    const [questions,total] = await Promise.all([await prisma.one_source_questions.findMany({
       where,
       include: {
         one_source_user_answers: {
@@ -39,7 +35,7 @@ export const getAllYourOpinions = async (req, res) => {
       },
       orderBy: { created_at: "desc" },
       ...pagination,
-    });
+    }),await prisma.one_source_questions.count({ where })]);
 
     const questionsWithUserCount = await Promise.all(
       questions.map(async (question) => {
@@ -53,13 +49,28 @@ export const getAllYourOpinions = async (req, res) => {
           ...question,
           user_answer_count: validUserCount,
           one_source_user_answers: undefined,
+          formatted_date: getFormattedDate(question.created_at),
+          uploaded_at: getUploadedAt(question.created_at),
+          created_at: new Date(question.created_at).toLocaleDateString(
+            "en-US",
+            {
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+            }
+          ),
         };
       })
     );
 
     return {
       questions: questionsWithUserCount,
-      pagination,
+      pagination: {
+      current_page: meta.page,
+      per_page: meta.perPage,
+      total,
+      last_page: Math.ceil(total / meta.perPage),
+    },
       filter: await getFilters(),
     };
   } catch (e) {
@@ -150,7 +161,7 @@ export const createOrUpdateYourOpinion = async (req) => {
       });
     }
 
-    const localresult = await tx.one_source_questions.findUnique({
+    const localResult = await tx.one_source_questions.findUnique({
       where: { id: question.id },
       include: {
         options: {
@@ -159,7 +170,7 @@ export const createOrUpdateYourOpinion = async (req) => {
       },
     });
 
-    return localresult;
+    return localResult;
   });
   return {
     status: id ? 200 : 201,
@@ -216,9 +227,6 @@ export const getFilters = async (req) => {
     const filters = await prisma.one_source_questions.findMany({
       distinct: ["question_type"],
       select: { question_type: true },
-      where: {
-        deleted_at: null, // optional if you're using soft deletes
-      },
     });
 
     const types = filters.map((item) => item.question_type);
@@ -233,7 +241,8 @@ export const getFilters = async (req) => {
     console.log(mappedFilters);
 
     return {
-      "Question type": mappedFilters,
+      // "Question type": mappedFilters,
+      "Question type": Object.keys(typeLabels),
     };
   } catch (error) {
     console.log(error);

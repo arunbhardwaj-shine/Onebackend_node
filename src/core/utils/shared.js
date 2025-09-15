@@ -39,7 +39,7 @@ export const sendResponse = (
   res.status(status).json({ status, message, ...extraKeys, data });
 };
 
-export const sendPermotionResponse = (res, status, data = null) => {
+export const sendPromotionalResponse = (res, status, data = null) => {
   res.status(status).json({ ...data });
 };
 

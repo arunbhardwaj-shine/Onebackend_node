@@ -2,7 +2,7 @@ import {
   asyncHandler,
   validateFields,
   sendResponse,
-  sendPermotionResponse,
+  sendPromotionalResponse,
   validatePreviewFields,
 } from "../../core/utils/shared.js";
 import * as TrackingService from "./tracking.service.js";
@@ -203,12 +203,12 @@ function prepareTrackingData(req, userId, ipAddress) {
 //Shivam api's
 export const storeVistersDetails = asyncHandler(async (req, res) => {
   const result = await TrackingService.storeVisters(req);
-  return sendPermotionResponse(res, result.status, result.data);
+  return sendPromotionalResponse(res, result.status, result.data);
 });
 
 export const storeTimelineActivity = asyncHandler(async (req, res) => {
   const result = await TrackingService.storeTimelineTracking(req);
-  return sendPermotionResponse(res, result.status, result.data);
+  return sendPromotionalResponse(res, result.status, result.data);
 });
 
 export const registartionPageVisitersTracking = asyncHandler(
@@ -216,16 +216,16 @@ export const registartionPageVisitersTracking = asyncHandler(
     const result = await TrackingService.storeEventRegistrationPageVisitorsData(
       req
     );
-    return sendPermotionResponse(res, result.status, result.data);
+    return sendPromotionalResponse(res, result.status, result.data);
   }
 );
 
 export const linkTracking = asyncHandler(async (req, res) => {
   const result = await TrackingService.storeLinkTraking(req);
-  return sendPermotionResponse(res, result.status, result.data);
+  return sendPromotionalResponse(res, result.status, result.data);
 });
 
 export const deleteLinkTracking = asyncHandler(async (req, res) => {
   const result = await TrackingService.deleteTracking(req);
-  return sendPermotionResponse(res, result.status, result.data);
+  return sendPromotionalResponse(res, result.status, result.data);
 });
