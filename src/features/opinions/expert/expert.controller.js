@@ -19,14 +19,15 @@ export const getExpertOpinions = asyncHandler(async (req, res) => {
   if (id) {
     const post = await videoService.getVideoById(id);
     return post
-      ? sendResponse(res, 200, "Post retrieved", post)
+      ? sendResponse(res, 200, "Post retrieved successfully", post)
       : sendResponse(res, 404, "Post not found");
   }
+
   const { videos, pagination } = await videoService.getExpertOpinions(
     req,
     userId
   );
-  return sendResponse(res, 200, "Expert opinions retrieved", {
+  return sendResponse(res, 200, "Expert opinions retrieved successfully", {
     videos,
     pagination,
   });
@@ -34,8 +35,9 @@ export const getExpertOpinions = asyncHandler(async (req, res) => {
 
 export const createUpdateExpertOpinion = asyncHandler(async (req, res) => {
   const errors = validationResult(req);
-  if (!errors.isEmpty())
+  if (!errors.isEmpty()) {
     return sendResponse(res, 422, "Validation errors", errors.array());
+  }
 
   const { body, params } = req;
   const id = params.id || null;
@@ -54,13 +56,10 @@ export const createUpdateExpertOpinion = asyncHandler(async (req, res) => {
       video
     );
   } catch (error) {
-    const status = error.message === "Video not found" ? 404 : 500;
-    return sendResponse(
-      res,
-      status,
-      error.message === "Video not found" ? "Video not found" : "Server Error",
-      { error: error.message }
-    );
+    const isNotFound = error.message === "Video not found";
+    return sendResponse(res, isNotFound ? 404 : 500, error.message, {
+      error: error.message,
+    });
   }
 });
 
@@ -69,4 +68,3 @@ export const destroyExpertOpinion = asyncHandler(async (req, res) => {
   await videoService.deleteExpertOpinion(req.params.id, userId);
   return sendResponse(res, 200, "Video deleted successfully");
 });
-

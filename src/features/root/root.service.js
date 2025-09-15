@@ -598,11 +598,26 @@ export const processAnalytics = async (req, res) => {
     console.log("User answers fetched:", allUsers);
   } else if (method === "Symposium Materials") {
     year = parseInt(year);
-    allUsers = await symposiumMaterialAnalytics(
+    const [activity, titles, liveStatus] = await symposiumMaterialAnalytics(
       symposiumId,
       sectionId,
       year,
       req
+    );
+
+    const userIds = activity.map((a) => a.user_id);
+
+    const usersArray = await prisma.users.findMany({
+      where: { id: { in: userIds } },
+      select: { id: true, name: true, email: true, country: true },
+    });
+    const users = new Map(usersArray.map((u) => [u.id, u]));
+
+    const activityData = activity.filter((a) => users.has(a.user_id));
+    allUsers = buildUserActivityData(
+      method,
+      activityData,
+      Object.fromEntries(users)
     );
   } else {
     const [activity, titles, liveStatus] = await getActivityQuery(
@@ -638,6 +653,7 @@ async function symposiumMaterialAnalytics(
   req
 ) {
   let activity;
+  console.log("Fetching symposium material analytics...");
 
   if (!symposiumId) {
     activity = await SymposiumTracking.find({
@@ -657,13 +673,13 @@ async function symposiumMaterialAnalytics(
     }
   }
 
-  const selectedDates = getSelectedDatesFilters(req);
+  // const selectedDates = getSelectedDatesFilters(req);
 
-  if (year !== null) {
-    activity = activity.filter((doc) => doc.year === year);
-  } else if (selectedDates.length > 0 && year === null) {
-    activity = activity.filter((doc) => selectedDates.includes(doc.year));
-  }
+  // if (year !== null) {
+  //   activity = activity.filter((doc) => doc.year === year);
+  // } else if (selectedDates.length > 0 && year === null) {
+  //   activity = activity.filter((doc) => selectedDates.includes(doc.year));
+  // }
 
   if (!symposiumId) {
     const sortedData = activity.sort(
