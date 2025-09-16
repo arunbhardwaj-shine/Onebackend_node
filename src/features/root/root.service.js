@@ -566,7 +566,7 @@ export const getDashboardDataService = async (createdBy) => {
   };
 };
 
-export const processAnalytics = async (req, res) => {
+export const processAnalytics = async (req) => {
   const sectionName = req.body.sectionName || "";
   const sectionId = req.body.sectionId ? parseInt(req.body.sectionId) : 0;
   const symposiumId = req.body.symposiumId
@@ -574,7 +574,7 @@ export const processAnalytics = async (req, res) => {
     : null;
   const isRatingPage = req.body.isRatingPage || "";
   let year =
-    req.body.year && req.body.year !== "all" ? parseInt(req.body.year) : "all";
+    req.body.year && req.body.year !== "all" ? parseInt(req.body.year) : null;
 
   let method = sectionName;
   if (method === "HCPs") {
@@ -592,12 +592,9 @@ export const processAnalytics = async (req, res) => {
       req
     );
   } else if (method === "Your opinion") {
-    year = parseInt(year);
 
     allUsers = await getUserAnswersWithOptions(year, sectionId);
-    console.log("User answers fetched:", allUsers);
   } else if (method === "Symposium Materials") {
-    year = parseInt(year);
     const [activity, titles, liveStatus] = await symposiumMaterialAnalytics(
       symposiumId,
       sectionId,
@@ -936,16 +933,14 @@ export async function getUsersRatingQuery(
   return results;
 }
 
-async function getActivityQuery(method, id, year = null, req) {
-  if (id === null || id === undefined) {
-    id = 0;
-  }
+async function getActivityQuery(method, id = 0, year = null, req) {
   let model;
-
   const symposiumId = req?.symposiumId ? parseInt(req.symposiumId) : null;
-  year = parseInt(year);
+  const parsedYear = year ? parseInt(year) : null;
+
   const isExpertSymposium =
     method === "Symposium Highlights Video" || method === "Expert opinions";
+
   switch (method) {
     case "Event":
       model = "one_source_events";
@@ -964,60 +959,40 @@ async function getActivityQuery(method, id, year = null, req) {
       model = "one_source_event_materials";
       break;
     default:
-      model = null;
+      return [Tracking.find({ id: 0 }), {}, {}];
   }
 
-  if (!model) {
-    return [Tracking.find({ id: 0 }), {}, {}];
-  }
+  let postIds = [];
+  let titles = {};
+  let liveStatus = {};
 
-  // model = getSelectedDatesQuery(model, "created_at", year);
-  console.log("model", model);
-  let postIds, titles, liveStatus;
+  if (model === "one_source_event_materials") {
+    const rows = await prisma[model].findMany({
+      select: { id: true, title: true, ...(parsedYear && { year: true }) },
+      where: { ...(parsedYear && { year: parsedYear }) },
+    });
 
-  if (method === "Event-materials") {
-    postIds = (await prisma[model].findMany({ select: { id: true } })).map(
-      (m) => m.id
-    );
-
-    titles = Object.fromEntries(
-      (
-        await prisma[model].findMany({
-          where: { id: { in: postIds } },
-          select: { id: true, title: true },
-        })
-      ).map((m) => [m.id, m.title])
-    );
-
+    postIds = rows.map(r => r.id);
+    titles = Object.fromEntries(rows.map(r => [r.id, r.title]));
     liveStatus = {};
   } else {
-    const rows = await prisma[model].findMany();
-    postIds = rows.map((item) => item.id);
+    const rows = await prisma[model].findMany({
+      // where: { ...(parsedYear && { year: parsedYear }) },
+    });
 
-    titles = {};
-    rows
-      .filter((item) => postIds.includes(item.id))
-      .forEach((item) => {
-        titles[item.id] = item.heading;
-      });
-    console.log("method", method);
-
-    const column = method === "Event" ? "mode" : "live_status";
-    liveStatus = {};
-    rows
-      .filter((item) => postIds.includes(item.id))
-      .forEach((item) => {
-        liveStatus[item.id] = item[column];
-      });
+    postIds = rows.map(r => r.id);
+    titles = Object.fromEntries(rows.map(r => [r.id, r.heading]));
+    const statusColumn = method === "Event" ? "mode" : "live_status";
+    liveStatus = Object.fromEntries(rows.map(r => [r.id, r[statusColumn]]));
   }
 
-  let query;
-
   if (method === "Symposium Highlights") {
-    query = await SymposiumTracking.find({
+    const query = await SymposiumTracking.find({
       article_id: { $in: postIds },
+      ...(parsedYear && { year: parsedYear }),
     }).select("user_id created_at article_id");
-    query.sort((a, b) => b.created_at - a.created_at); // descending order
+
+    query.sort((a, b) => b.created_at - a.created_at);
     return [query, titles, liveStatus];
   }
 
@@ -1025,27 +1000,27 @@ async function getActivityQuery(method, id, year = null, req) {
     const expertOpinions = await getExpertOpinionsQuery(
       id,
       symposiumId,
-      year,
+      parsedYear,
       method
     );
     return [expertOpinions, titles, liveStatus];
   }
 
-  let timelineQuery = Tracking.find({ action: method }).select(
-    "user_id created_at article_id action flag start_time end_time year month"
-  );
+  let timelineQuery = Tracking.find({
+    action: method,
+    ...(parsedYear && { year: parsedYear }),
+  }).select("user_id created_at article_id action flag start_time end_time year month");
 
-  if (id !== 0) {
+  if (id && id !== 0) {
     timelineQuery = timelineQuery.where("article_id", id);
   } else {
     timelineQuery = timelineQuery.where("article_id").in(postIds);
   }
 
-  //timelineQuery = getSelectedDatesMongoQuery(timelineQuery, year);
-
   const results = await timelineQuery.sort({ created_at: -1 });
   return [results, titles, liveStatus];
 }
+
 
 async function getExpertOpinionsQuery(
   id,
