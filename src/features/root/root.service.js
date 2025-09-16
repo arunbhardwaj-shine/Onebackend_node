@@ -6,9 +6,6 @@ import SymposiumTracking from "../../database/models/mongodb/SymposiumTracking.j
 import VideoTracking from "../../database/models/mongodb/VideoTracking.js";
 
 import {
-  getSelectedDatesQuery,
-  getSelectedDatesMongoQuery,
-  getSelectedDatesFilters,
   ignoreIds,
   getSelectedDatesQueryRaw,
 } from "../../core/utils/helper.js";
@@ -1025,7 +1022,6 @@ async function getExpertOpinionsQuery(
   method = "Expert opinions"
 ) {
   let query = VideoTracking.find({ action: method });
-  // query = getSelectedDatesMongoQuery(query, year);
 
   if (symposiumId) {
     query = query

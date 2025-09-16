@@ -1,7 +1,6 @@
 import {
   getBaseSearchQuery,
   getImageUrl,
-  getSelectedDatesMongoQuery,
 } from "../../../core/utils/helper.js";
 import prisma from "../../../database/prisma/client.js";
 import VideoTracking from "../../../database/models/mongodb/VideoTracking.js";

@@ -79,7 +79,7 @@ const upload = async (req, res) => {
   });
 };
 
-export const imageuploadaws = async (req, res) => {
+export const imageUploadAws = async (req, res) => {
   upload(req, res, (err) => {
     if (err) {
       res.status(400).json({ message: err });

@@ -258,6 +258,7 @@ export const getIp = async (req) => {
   return ip || "UNKNOWN";
 };
 
+
 export async function ignoreIds() {
   const profileIds = await getIgnoreList();
 
@@ -367,7 +368,7 @@ export function getSelectedDatesFilters(req) {
         ? req.query.selectedDates
         : [];
     }
-    return selectedDates.map(Number); // convert to int
+    return selectedDates.map(Number);
   }
 
   if (req.query.year && req.query.year !== "all") {
@@ -380,7 +381,6 @@ export function getSelectedDatesFilters(req) {
     return [parseInt(year, 10)];
   }
 
-  // Default: no filters
   return [];
 }
 
@@ -445,18 +445,6 @@ export function getSelectedDatesQueryRaw(column = "created_at", alias = null, ye
   }
 
   return { sql: "", params: [] };
-}
-
-export function getSelectedDatesMongoQuery(query, year = null) {
-  const selectedDates = getSelectedDatesFilters();
-
-  if (year !== null) {
-    return query.where("year").equals(year);
-  } else if (selectedDates.length > 0 && year === null) {
-    return query.where("year").in(selectedDates);
-  }
-
-  return query;
 }
 
  export async function getValidUserCount(userIds) {

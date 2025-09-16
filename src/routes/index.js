@@ -3,7 +3,8 @@ import express from "express";
 import multer from "multer";
 
 // Core utilities
-import { imageuploadaws, updateTemplate } from "../core/utils/shared.js";
+import { imageUploadAws, updateTemplate } from "../core/utils/shared.js";
+import { informedAuthMiddleware } from "../core/middlewares/auth.js";
 
 // Feature routers
 import highlightsRouter from "../features/highlights/highlights.router.js";
@@ -17,29 +18,35 @@ import trackingRouter from "../features/tracking/tracking.router.js";
 import symposiumRouter from "../features/highlights/symposium/symposium.router.js";
 import rootRouter from "../features/root/root.router.js";
 import podcastRouter from "../features/podcast/podcast.router.js";
-import { informedAuthMiddleware } from "../core/middlewares/auth.js";
 import cronsRouter from "../features/crons/router.js";
 
 const router = express.Router();
-const uploadMiddleware = multer().single("image");
+const upload = multer();
 
 // Image-related endpoints
-router.post("/update-template", multer().single("image_url"), updateTemplate);
-router.post("/upload-image", uploadMiddleware, imageuploadaws);
-// Feature routes
-// Informed apis 
-router.use("/highlights", informedAuthMiddleware, highlightsRouter);
-router.use("/expert-opinions", informedAuthMiddleware, expertOpinionsRouter);
-router.use("/your-opinions", informedAuthMiddleware, yourOpinionsRouter);
-router.use("/events", informedAuthMiddleware, eventsRouter);
-router.use("/symposium", informedAuthMiddleware, symposiumRouter);
-router.use("/rnd", informedAuthMiddleware, rndRouter);
-router.use("/root", informedAuthMiddleware, rootRouter);
-router.use("/podcast", informedAuthMiddleware, podcastRouter);
-// /Onesource frontend apis
-router.use("/promotions",  promotionsRouter);
-router.use("/auth",  authRouter);
+router.post("/update-template", upload.single("image_url"), updateTemplate);
+router.post("/upload-image", upload.single("image"), imageUploadAws);
+
+// Routes requiring informedAuthMiddleware
+const protectedRoutes = [
+  ["/highlights", highlightsRouter],
+  ["/expert-opinions", expertOpinionsRouter],
+  ["/your-opinions", yourOpinionsRouter],
+  ["/events", eventsRouter],
+  ["/symposium", symposiumRouter],
+  ["/rnd", rndRouter],
+  ["/root", rootRouter],
+  ["/podcast", podcastRouter],
+];
+
+protectedRoutes.forEach(([path, route]) =>
+  router.use(path, informedAuthMiddleware, route)
+);
+
+// Public routes
+router.use("/promotions", promotionsRouter);
+router.use("/auth", authRouter);
 router.use("/tracking", trackingRouter);
-router.use('/crons', cronsRouter);
+router.use("/crons", cronsRouter);
 
 export default router;

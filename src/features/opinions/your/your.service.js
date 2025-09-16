@@ -2,7 +2,6 @@ import { validationResult } from "express-validator";
 import prisma from "../../../database/prisma/client.js";
 import {
   getBaseSearchQuery,
-  getSelectedDatesMongoQuery,
 } from "../../../core/utils/helper.js";
 import {
   getFormattedDate,
