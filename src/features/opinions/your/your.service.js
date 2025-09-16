@@ -238,7 +238,6 @@ export const getFilters = async (req) => {
     };
 
     const mappedFilters = types.map((type) => typeLabels[type] || type);
-    console.log(mappedFilters);
 
     return {
       // "Question type": mappedFilters,

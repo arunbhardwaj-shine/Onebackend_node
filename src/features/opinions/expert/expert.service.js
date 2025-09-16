@@ -77,10 +77,14 @@ export const getExpertOpinions = async (req) => {
     created_at: true,
   };
 
-  // Fetch videos and count in parallel
-  const [videosRaw, total] = await Promise.all([
+  const [liveVideos, nonLiveVideos, total] = await Promise.all([
     prisma.one_source_videos.findMany({
-      where,
+      where: { ...where, live_status: 1 },
+      select,
+      orderBy: { created_at: "desc" },
+    }),
+    prisma.one_source_videos.findMany({
+      where: { ...where, NOT: { live_status: 1 } },
       select,
       orderBy: { created_at: "desc" },
       ...pagination,
@@ -88,13 +92,14 @@ export const getExpertOpinions = async (req) => {
     prisma.one_source_videos.count({ where }),
   ]);
 
+  const videosRaw = [...liveVideos, ...nonLiveVideos];
   const videoIds = videosRaw.map((v) => v.id);
 
-  // Fetch activity & related users
   let activity = await VideoTracking.find({
     action: "Expert opinions",
     article_id: { $in: videoIds },
   });
+
   const userIds = [...new Set(activity.map((a) => a.user_id))];
   const usersData = Object.fromEntries(
     (
@@ -102,10 +107,8 @@ export const getExpertOpinions = async (req) => {
     ).map((u) => [u.id, u])
   );
 
-  // Filter invalid activity
   activity = activity.filter((a) => usersData[a.user_id]);
 
-  // Aggregate views & time spent
   const groupedCounts = {};
   const allCountsData = {};
   const videoTimes = {};
@@ -130,7 +133,6 @@ export const getExpertOpinions = async (req) => {
     }`;
   };
 
-  // Ratings aggregation
   const ratings = await prisma.one_source_ratings.findMany({
     where: { video_id: { in: videoIds } },
     orderBy: { created_at: "desc" },
@@ -147,7 +149,6 @@ export const getExpertOpinions = async (req) => {
     }
   });
 
-  // Final response mapping
   const videos = videosRaw.map((video) => {
     const id = video.id;
     const ratingsData = videosRatingsCount[id] || {
@@ -181,7 +182,8 @@ export const getExpertOpinions = async (req) => {
         month: "long",
         day: "numeric",
         year: "numeric",
-      }),  created_at: new Date(video.created_at).toLocaleDateString("en-US", {
+      }),
+      created_at: new Date(video.created_at).toLocaleDateString("en-US", {
         month: "long",
         day: "numeric",
         year: "numeric",
@@ -199,6 +201,7 @@ export const getExpertOpinions = async (req) => {
     },
   };
 };
+
 
 
 export const createOrUpdateExpertOpinion = async (data, id = null, ownerId) => {

@@ -59,7 +59,6 @@ export const formatLoginResponse = (data, token, eventData) => ({
 
 const upload = async (req, res) => {
   const file = req.file;
-  console.log(file);
   const filetypes = /jpeg|jpg|png|gif|svg/;
   const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
   const mimetype = filetypes.test(file.mimetype);
@@ -200,7 +199,6 @@ export const updateTemplate = async (req, res) => {
   const key = "01234567890123456789012345678901"; // 32 bytes
   const iv = "1234567890123412"; // 16 bytes
   const decryptedUserId = Number(myDecrypt(user_id, key, iv));
-  console.log(decryptedUserId, "decryptedUserId");
 
   if (!Number.isFinite(decryptedUserId) || decryptedUserId < 0) {
     return res.json({

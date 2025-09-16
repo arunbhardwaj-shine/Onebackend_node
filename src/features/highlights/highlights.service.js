@@ -44,7 +44,7 @@ const mapHighlight = async (highlight, withPdf = false, extra = {}) => {
     uploaded_at: getUploadedAt(created_at),
     formatted_date: getFormattedDate(created_at),
     content_id: getContentId(attach_content),
-    ...(withPdf && { pdfs: await getPdf(attach_content) }),
+    ...(withPdf && attach_content!=0 && { pdfs: await getPdf(attach_content) }),
     ...extra,
   };
 };
@@ -74,6 +74,7 @@ export const getPostById = async (id, userId) => {
 export const getAllHighlights = async (req, userId) => {
   const body = req.body || {};
   const sectionType = req.header("type") === "library" ? 1 : 0;
+
   const select = {
     id: true,
     position: true,
@@ -85,28 +86,33 @@ export const getAllHighlights = async (req, userId) => {
     live_status: true,
     created_at: true,
   };
-    const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
+  const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
     section_type: sectionType,
     user_id: userId,
   });
-  
-  console.time("getAllHighlights") 
-  const [posts, total] = await prisma.$transaction([
+  const [livePosts, nonLivePosts, total] = await Promise.all([
     prisma.highlight.findMany({
-      select: select,
-      where,
+      select,
+      where: { ...where, live_status: 1 },
       orderBy: { created_at: "desc" },
-      ...pagination,
+    }),
+    prisma.highlight.findMany({
+      select,
+      where: { ...where, live_status: { not: 1 } },
+      orderBy: { created_at: "desc" },
     }),
     prisma.highlight.count({ where }),
   ]);
-  console.timeEnd("getAllHighlights")
 
+  let posts = [...livePosts, ...nonLivePosts];
 
-  const stats = await getTopViewedItem(posts, "Highlights",body);
-
+  const paginatedPosts = posts.slice(
+    (meta.page - 1) * meta.perPage,
+    meta.page * meta.perPage
+  );
+  const stats = await getTopViewedItem(paginatedPosts, "Highlights", body);
   const mapped = await Promise.all(
-    posts.map((p) =>
+    paginatedPosts.map((p) =>
       mapHighlight(p, true, {
         totalUniqueViews: stats.groupedCounts[p.id] || 0,
         totalViews: stats.allCountsData[p.id] || 0,
@@ -124,6 +130,7 @@ export const getAllHighlights = async (req, userId) => {
     },
   };
 };
+
 
 export const createOrUpdateHighlight = async (req, data, id, userId) => {
   const numericId = id ? Number(id) : null;

@@ -799,10 +799,6 @@ const buildUserActivityData = (method, activityData, users) => {
 };
 
 export async function getUserAnswersWithOptions(year = null, id = 0, req) {
-  console.log(
-    "Fetching user answers with options...",
-    getSelectedDatesQuery("created_at", year, req)
-  );
   let questions = await prisma.one_source_questions.findMany({
     where: id ? { id: Number(id) } : {},
     orderBy: { id: "desc" },
