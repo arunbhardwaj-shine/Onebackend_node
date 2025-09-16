@@ -85,10 +85,12 @@ export const getAllHighlights = async (req, userId) => {
     live_status: true,
     created_at: true,
   };
-  const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
+    const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
     section_type: sectionType,
     user_id: userId,
   });
+  
+  console.time("getAllHighlights") 
   const [posts, total] = await prisma.$transaction([
     prisma.highlight.findMany({
       select: select,
@@ -98,6 +100,8 @@ export const getAllHighlights = async (req, userId) => {
     }),
     prisma.highlight.count({ where }),
   ]);
+  console.timeEnd("getAllHighlights")
+
 
   const stats = await getTopViewedItem(posts, "Highlights",body);
 

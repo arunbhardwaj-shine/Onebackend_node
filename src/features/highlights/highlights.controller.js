@@ -1,5 +1,4 @@
 // highlights/controller.js
-import { getSelectedCountriesFilters } from "../../core/utils/helper.js";
 import {
   asyncHandler,
   validateFields,
@@ -24,7 +23,7 @@ export const getHighlights = asyncHandler(async (req, res) => {
   }
 
   const { posts, pagination } = await highlightsService.getAllHighlights(req, userId);
-  return sendResponse(res, 200, "Highlights retrieved", { posts, pagination });
+  return sendResponse(res, 200, "Highlights retrieved", { posts, pagination },{success: true});
 });
 
 export const createUpdateHighlights = asyncHandler(async (req, res) => {

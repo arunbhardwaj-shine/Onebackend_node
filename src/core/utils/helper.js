@@ -26,7 +26,7 @@ export const getBaseSearchQuery = (
   let page = Math.max(parseInt(req.query?.page) || 1, 1);
   let perPage = Math.max(parseInt(req.query?.per_page) || 10, 10);
 
-  if (req.query?.download === "true") {
+  if (req.query?.download == "true") {
     page = 1;
     perPage = 1000000;
   }
@@ -109,20 +109,16 @@ function processClicks(
   });
 }
 
-export const getTopViewedItem = async (items, action,body={}) => {
+export const getTopViewedItem = async (items, action, body = {}) => {
   const itemIds = items.map((post) => Number(post.id));
-  const countries =getSelectedCountriesFilters(body)
-  let activity;
-  let  year;
-  if(body.year && body.year !== "all"){
-    year = +body.year;
-  }
-  console.log(year)
+  const countries = getSelectedCountriesFilters(body);
+  const year = body.year && body.year !== "all" ? Number(body.year) : null;
 
-  if (action == "Symposium") {
+  let activity;
+  if (action === "Symposium") {
     activity = await SymposiumTracking.find({
       article_id: { $in: itemIds },
-      ...(year && { year: year }),
+      ...(year && { year }),
     })
       .sort({ created_at: -1 })
       .lean();
@@ -130,7 +126,7 @@ export const getTopViewedItem = async (items, action,body={}) => {
     activity = await Tracking.find({
       action,
       article_id: { $in: itemIds },
-      ...(year && { year: year }),
+      ...(year && { year }),
     })
       .sort({ created_at: -1 })
       .lean();
@@ -139,8 +135,8 @@ export const getTopViewedItem = async (items, action,body={}) => {
   if (!activity.length) {
     return {
       heading: "NA",
-      views: "NA",
-      allCounts: "NA",
+      views: 0,
+      allCounts: 0,
       groupedCounts: {},
       allCountsData: {},
       totalUniqueViews: 0,
@@ -149,6 +145,7 @@ export const getTopViewedItem = async (items, action,body={}) => {
       uniqueSharedViews: {},
     };
   }
+
   const userIds = [...new Set(activity.map((a) => a.user_id))];
 
   const validUsers = await prisma.users.findMany({
@@ -161,20 +158,23 @@ export const getTopViewedItem = async (items, action,body={}) => {
 
   const validUserSet = new Set(validUsers.map((u) => u.id));
   const filteredActivity = activity.filter((a) => validUserSet.has(a.user_id));
+
   const groupedCounts = {};
   const allCounts = {};
   const uniqueUserIds = new Set();
 
-  filteredActivity.forEach((a) => {
+  for (const a of filteredActivity) {
     if (!groupedCounts[a.article_id]) groupedCounts[a.article_id] = new Set();
     groupedCounts[a.article_id].add(a.user_id);
 
     allCounts[a.article_id] = (allCounts[a.article_id] || 0) + 1;
     uniqueUserIds.add(a.user_id);
-  });
-  for (let id in groupedCounts) {
+  }
+
+  for (const id in groupedCounts) {
     groupedCounts[id] = groupedCounts[id].size;
   }
+
   const totalShares = {};
   const uniqueTotalShares = {};
   processClicks(
@@ -185,19 +185,16 @@ export const getTopViewedItem = async (items, action,body={}) => {
     "sharedViews",
     "uniqueSharedViews"
   );
-  const topViewedItemId =
-    Object.keys(groupedCounts).length > 0
-      ? Object.keys(groupedCounts).reduce((a, b) =>
-          groupedCounts[a] > groupedCounts[b] ? a : b
+
+  const getTopId = (counts) =>
+    Object.keys(counts).length > 0
+      ? Object.keys(counts).reduce((a, b) =>
+          counts[a] > counts[b] ? a : b
         )
       : null;
 
-  const allCountsItemId =
-    Object.keys(allCounts).length > 0
-      ? Object.keys(allCounts).reduce((a, b) =>
-          allCounts[a] > allCounts[b] ? a : b
-        )
-      : null;
+  const topViewedItemId = getTopId(groupedCounts);
+  const allCountsItemId = getTopId(allCounts);
 
   const heading = topViewedItemId
     ? items.find((p) => p.id === Number(topViewedItemId))?.heading ||
@@ -219,6 +216,7 @@ export const getTopViewedItem = async (items, action,body={}) => {
     ),
   };
 };
+
 
 export const getIgnoreList = async (req) => {
   const allCisIds = [
@@ -473,6 +471,7 @@ export function getSelectedDatesMongoQuery(query, year = null) {
 
 
 export function getSelectedCountriesFilters(body) {
+  body.filter=body.filter || {};
   let selectedCountries = body.filter.countries || null;
   let selectedRegions = body.filter.regions || null;
   if (selectedCountries && selectedCountries.length > 0) {
