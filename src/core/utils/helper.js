@@ -32,7 +32,9 @@ export const getBaseSearchQuery = (
   }
 
   const search = req.query?.q || "";
-  const filter = req.query?.filter ? JSON.parse(req.query.filter) : {};
+  const filter = req.body?.filter ? req.body.filter : {};
+
+  
 
   const baseWhere = {
     ...extraWhere

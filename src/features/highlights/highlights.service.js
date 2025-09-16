@@ -100,6 +100,7 @@ export const getAllHighlights = async (req, userId) => {
       select,
       where: { ...where, live_status: { not: 1 } },
       orderBy: { created_at: "desc" },
+      ...pagination,
     }),
     prisma.highlight.count({ where }),
   ]);

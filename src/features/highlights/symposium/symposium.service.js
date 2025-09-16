@@ -7,7 +7,7 @@ import prisma from "../../../database/prisma/client.js";
 import VideoTracking from "../../../database/models/mongodb/VideoTracking.js";
 import SymposiumTracking from "../../../database/models/mongodb/SymposiumTracking.js";
 
-export const getAllSymposiumHighlights = async (req) => {
+export const getAllSymposiumHighlights = async (req,userId) => {
   const body = req.body || {};
   const select = {
     id: true,
@@ -21,11 +21,18 @@ export const getAllSymposiumHighlights = async (req) => {
     created_at: true,
   };
 
-  const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"]);
+  const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"],{
+    created_by: userId
+  });
 
-  const [symposiumHighlights, total] = await Promise.all([
+  const [liveHighlights, nonLiveHighlights, total] = await Promise.all([
     prisma.symposium_highlights.findMany({
-      where,
+      where: { ...where, live_status: 1 },
+      select,
+      orderBy: { created_at: "desc" },
+    }),
+    prisma.symposium_highlights.findMany({
+      where: { ...where, NOT: { live_status: 1 } },
       select,
       orderBy: { created_at: "desc" },
       ...pagination,
@@ -33,20 +40,18 @@ export const getAllSymposiumHighlights = async (req) => {
     prisma.symposium_highlights.count({ where }),
   ]);
 
+  const symposiumHighlights = [...liveHighlights, ...nonLiveHighlights];
   const symposiumIds = symposiumHighlights.map((s) => s.id);
-  const trackingData = await getTopViewedItem(symposiumHighlights, "Symposium" ,body);
+
+  const trackingData = await getTopViewedItem(symposiumHighlights, "Symposium", body);
+
   const ratings = await prisma.one_source_ratings.findMany({
-    where: {
-      video_id: 0,
-      symposium_id: { in: symposiumIds },
-    },
+    where: { video_id: 0, symposium_id: { in: symposiumIds } },
     orderBy: { created_at: "desc" },
   });
 
   const validUserIds = (
-    await prisma.users.findMany({
-      select: { id: true },
-    })
+    await prisma.users.findMany({ select: { id: true } })
   ).map((u) => u.id);
 
   const videosRatingsCount = {};
@@ -62,13 +67,7 @@ export const getAllSymposiumHighlights = async (req) => {
   });
 
   const updatedSymposiumHighlights = symposiumHighlights.map((s) => {
-    const ratings = videosRatingsCount[s.id] || {
-      1: 0,
-      2: 0,
-      3: 0,
-      4: 0,
-      5: 0,
-    };
+    const ratings = videosRatingsCount[s.id] || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     const totalUsers = Object.values(ratings).reduce((a, b) => a + b, 0);
     const weightedSum = Object.entries(ratings).reduce(
       (sum, [rate, count]) => sum + Number(rate) * count,
@@ -82,8 +81,7 @@ export const getAllSymposiumHighlights = async (req) => {
       totalSharedViews: (trackingData.totalSharedViews[s.id] || []).length,
       uniqueSharedViews: (trackingData.uniqueSharedViews[s.id] || []).length,
       ratings,
-      whole_rating:
-        totalUsers > 0 ? Number((weightedSum / totalUsers).toFixed(2)) : 0,
+      whole_rating: totalUsers > 0 ? Number((weightedSum / totalUsers).toFixed(2)) : 0,
     };
   });
 
@@ -97,6 +95,7 @@ export const getAllSymposiumHighlights = async (req) => {
     },
   };
 };
+
 export const getLinkedVideosService = async () => {
   return await prisma.pdfs.findMany({
     select: { id: true, title: true },

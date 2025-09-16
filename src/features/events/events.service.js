@@ -73,12 +73,19 @@ export const getAllEvents = async (req, ownerId) => {
     timezone: true,
     address: true,
   };
+
   const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
     user_id: ownerId,
   });
-  const [events, total] = await Promise.all([
+
+  const [liveEvents, nonLiveEvents, total] = await Promise.all([
     prisma.one_source_events.findMany({
-      where,
+      where: { ...where, mode: 1 },
+      select,
+      orderBy: { created_at: "desc" },
+    }),
+    prisma.one_source_events.findMany({
+      where: { ...where, NOT: { mode: 1 } },
       select,
       orderBy: { created_at: "desc" },
       ...pagination,
@@ -86,16 +93,18 @@ export const getAllEvents = async (req, ownerId) => {
     prisma.one_source_events.count({ where }),
   ]);
 
-  const trackingData = await getTopViewedItem(events, "Event" ,body);
+  const events = [...liveEvents, ...nonLiveEvents];
+
+  const trackingData = await getTopViewedItem(events, "Event", body);
 
   const updatedEvents = await Promise.all(
-    events.map(async (event) => {
-      return processEvent(
+    events.map(async (event) =>
+      processEvent(
         event,
         trackingData.allCountsData[event.id],
         trackingData.groupedCounts[event.id]
-      );
-    })
+      )
+    )
   );
 
   return {
@@ -109,6 +118,7 @@ export const getAllEvents = async (req, ownerId) => {
     },
   };
 };
+
 
 export const createOrUpdateEvent = async (data, id = null, ownerId) => {
   const isRegistered = data.is_registered === "Yes" || data.is_registered === 1;

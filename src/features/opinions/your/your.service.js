@@ -16,33 +16,43 @@ export const getYourOpinionById = (id) =>
   });
 
 export const getAllYourOpinions = async (req) => {
-  try {
+ 
     const { pagination, where, meta } = getBaseSearchQuery(
       req,
       ["question_title"],
-      {
-        user_id: req.owner.authId,
-      }
+      { user_id: req.owner.authId }
     );
 
-    // Fetch questions with userAnswers
-    const [questions,total] = await Promise.all([await prisma.one_source_questions.findMany({
-      where,
-      include: {
-        one_source_user_answers: {
-          select: { question_id: true, user_id: true },
+    console.log( pagination, where, meta );
+    
+    const [liveQuestions, nonLiveQuestions, total] = await Promise.all([
+      prisma.one_source_questions.findMany({
+        where: { ...where, live_status: 1 },
+        include: {
+          one_source_user_answers: {
+            select: { question_id: true, user_id: true },
+          },
         },
-      },
-      orderBy: { created_at: "desc" },
-      ...pagination,
-    }),await prisma.one_source_questions.count({ where })]);
+        orderBy: { created_at: "desc" },
+      }),
+      prisma.one_source_questions.findMany({
+        where: { ...where, NOT: { live_status: 1 } },
+        include: {
+          one_source_user_answers: {
+            select: { question_id: true, user_id: true },
+          },
+        },
+        orderBy: { created_at: "desc" },
+        ...pagination,
+      }),
+      prisma.one_source_questions.count({ where }),
+    ]);
+
+    const questionsRaw = [...liveQuestions, ...nonLiveQuestions];
 
     const questionsWithUserCount = await Promise.all(
-      questions.map(async (question) => {
-        const userIds = question.one_source_user_answers.map(
-          (ua) => ua.user_id
-        );
-
+      questionsRaw.map(async (question) => {
+        const userIds = question.one_source_user_answers.map((ua) => ua.user_id);
         const validUserCount = await getValidUserCount(userIds);
 
         return {
@@ -51,14 +61,11 @@ export const getAllYourOpinions = async (req) => {
           one_source_user_answers: undefined,
           formatted_date: getFormattedDate(question.created_at),
           uploaded_at: getUploadedAt(question.created_at),
-          created_at: new Date(question.created_at).toLocaleDateString(
-            "en-US",
-            {
-              month: "long",
-              day: "numeric",
-              year: "numeric",
-            }
-          ),
+          created_at: new Date(question.created_at).toLocaleDateString("en-US", {
+            month: "long",
+            day: "numeric",
+            year: "numeric",
+          }),
         };
       })
     );
@@ -66,22 +73,16 @@ export const getAllYourOpinions = async (req) => {
     return {
       questions: questionsWithUserCount,
       pagination: {
-      current_page: meta.page,
-      per_page: meta.perPage,
-      total,
-      last_page: Math.ceil(total / meta.perPage),
-    },
+        current_page: meta.page,
+        per_page: meta.perPage,
+        total,
+        last_page: Math.ceil(total / meta.perPage),
+      },
       filter: await getFilters(),
     };
-  } catch (e) {
-    console.log(e, "e");
-
-    return {
-      success: false,
-      message: `An unexpected error occurred: ${e.message}`,
-    };
-  }
+ 
 };
+
 
 const getValidUserCount = async (userIds) => {
   if (!userIds || userIds.length === 0) return 0;

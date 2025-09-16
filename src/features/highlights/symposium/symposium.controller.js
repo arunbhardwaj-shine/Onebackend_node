@@ -8,15 +8,9 @@ export const getLinkedVideos = asyncHandler(async (req, res) => {
 
 export const getSymposiumHighlight = asyncHandler(async (req, res) => {
   const id = req.params.id ? Number(req.params.id) : null;
-  const data = await symposiumService.getAllSymposiumHighlights(req, id);
-
+  const userId = req.owner?.authId;
+  const data = await symposiumService.getAllSymposiumHighlights(req, userId);
   return sendResponse(res, 200, "Symposium Highlights fetched successfully.", data);
-  // } catch (error) {
-  //   return res.status(500).json({
-  //     success: false,
-  //     message: "An unexpected error occurred: " + error.message,
-  //   });
-  // }
 });
 
 
