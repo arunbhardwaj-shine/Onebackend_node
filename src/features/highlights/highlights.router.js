@@ -12,6 +12,7 @@ const router = Router();
 router.get("/posts", index);
 
 router.get("/get-highlights{/:id}", getHighlights);
+router.post("/get-highlights", getHighlights);
 
 router.post("/create-update-highlight", highlightValidator, createUpdateHighlights);
 router.put("/create-update-highlight{/:id}", highlightValidator, createUpdateHighlights);

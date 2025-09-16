@@ -8,6 +8,7 @@ import VideoTracking from "../../../database/models/mongodb/VideoTracking.js";
 import SymposiumTracking from "../../../database/models/mongodb/SymposiumTracking.js";
 
 export const getAllSymposiumHighlights = async (req) => {
+  const body = req.body || {};
   const select = {
     id: true,
     heading: true,
@@ -33,7 +34,7 @@ export const getAllSymposiumHighlights = async (req) => {
   ]);
 
   const symposiumIds = symposiumHighlights.map((s) => s.id);
-  const trackingData = await getTopViewedItem(symposiumHighlights, "Symposium");
+  const trackingData = await getTopViewedItem(symposiumHighlights, "Symposium" ,body);
   const ratings = await prisma.one_source_ratings.findMany({
     where: {
       video_id: 0,

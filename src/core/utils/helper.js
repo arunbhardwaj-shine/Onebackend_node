@@ -2,6 +2,7 @@ import prisma from "../../database/prisma/client.js";
 import Tracking from "../../database/models/mongodb/Tracking.js";
 import SymposiumTracking from "../../database/models/mongodb/SymposiumTracking.js";
 import { testUsers } from "./variables/testusers.js";
+import { countryRegionMap } from "./variables/countryRegionMap.js";
 // import { asyncHandler, validateFields, sendResponse } from "../../../core/utils/shared.js";
 
 export function getImageUrl(path, folderName) {
@@ -51,6 +52,15 @@ export const getBaseSearchQuery = (
     }
   }
 
+  const year = req?.body?.year;
+  if(year && year?.toLowerCase() != 'all') {
+    baseWhere.created_at = {
+        gte: new Date(`${year}-01-01`),
+        lte: new Date(`${year}-12-31`),
+      };
+  }
+
+
   return {
     where: baseWhere,
     pagination: {
@@ -99,13 +109,20 @@ function processClicks(
   });
 }
 
-export const getTopViewedItem = async (items, action) => {
+export const getTopViewedItem = async (items, action,body={}) => {
   const itemIds = items.map((post) => Number(post.id));
+  const countries =getSelectedCountriesFilters(body)
   let activity;
+  let  year;
+  if(body.year && body.year !== "all"){
+    year = +body.year;
+  }
+  console.log(year)
 
   if (action == "Symposium") {
     activity = await SymposiumTracking.find({
       article_id: { $in: itemIds },
+      ...(year && { year: year }),
     })
       .sort({ created_at: -1 })
       .lean();
@@ -113,6 +130,7 @@ export const getTopViewedItem = async (items, action) => {
     activity = await Tracking.find({
       action,
       article_id: { $in: itemIds },
+      ...(year && { year: year }),
     })
       .sort({ created_at: -1 })
       .lean();
@@ -136,6 +154,7 @@ export const getTopViewedItem = async (items, action) => {
   const validUsers = await prisma.users.findMany({
     where: {
       id: { in: userIds },
+      ...(countries.length > 0 && { country: { in: countries } }),
     },
     select: { id: true },
   });
@@ -450,4 +469,52 @@ export function getSelectedDatesMongoQuery(query, year = null) {
 
   const existingIds = userAnswers.map(u => u.id); 
   return userIds.filter(id => existingIds.includes(id));
+}
+
+
+export function getSelectedCountriesFilters(body) {
+  let selectedCountries = body.filter.countries || null;
+  let selectedRegions = body.filter.regions || null;
+  if (selectedCountries && selectedCountries.length > 0) {
+    if (typeof selectedCountries === "string") {
+      selectedCountries = selectedCountries.split(",").map(c => c.trim()).filter(Boolean);
+    }
+
+    if (!selectedRegions || selectedRegions.length === 0) {
+      const regions = Object.entries(countryRegionMap)
+        .filter(([country]) => selectedCountries.includes(country))
+        .map(([, region]) => region);
+
+      body.filter = { ...(body.filter || {}), regions };
+    }
+
+    return selectedCountries;
+  }
+
+  if ((!selectedCountries || selectedCountries.length === 0) && selectedRegions && selectedRegions.length > 0) {
+    if (typeof selectedRegions === "string") {
+      selectedRegions = selectedRegions.split(",").map(r => r.trim()).filter(Boolean);
+    }
+
+    const countries = Object.entries(countryRegionMap)
+      .filter(([, region]) => selectedRegions.includes(region))
+      .map(([country]) => country);
+
+    return countries;
+  }
+
+  return [];
+}
+
+export function getSelectedRegionsFilters(req) {
+  let selectedRegions = body["filter.regions"];
+
+  if (selectedRegions && selectedRegions.length > 0) {
+    if (typeof selectedRegions === "string") {
+      selectedRegions = selectedRegions.split(",").map(r => r.trim()).filter(Boolean);
+    }
+    return selectedRegions;
+  }
+
+  return [];
 }

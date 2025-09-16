@@ -72,6 +72,7 @@ export const getPostById = async (id, userId) => {
 };
 
 export const getAllHighlights = async (req, userId) => {
+  const body = req.body || {};
   const sectionType = req.header("type") === "library" ? 1 : 0;
   const select = {
     id: true,
@@ -88,7 +89,6 @@ export const getAllHighlights = async (req, userId) => {
     section_type: sectionType,
     user_id: userId,
   });
-  // console.log({ where, pagination, meta });
   const [posts, total] = await prisma.$transaction([
     prisma.highlight.findMany({
       select: select,
@@ -99,7 +99,7 @@ export const getAllHighlights = async (req, userId) => {
     prisma.highlight.count({ where }),
   ]);
 
-  const stats = await getTopViewedItem(posts, "Highlights");
+  const stats = await getTopViewedItem(posts, "Highlights",body);
 
   const mapped = await Promise.all(
     posts.map((p) =>

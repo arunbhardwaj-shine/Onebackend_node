@@ -16,13 +16,11 @@ import {
   getDaysProgressPercentage,
   getTotalDays,
 } from "./eventService.js";
-// Shared utility function for event processing
 const processEvent = async (event, allCountsData, groupedCounts) => {
   const startTime = event.start_time.toISOString().slice(11, 16);
   const endTime = event.end_time.toISOString().slice(11, 16);
   const formattedDate = dayjs(event.date).format("YYYY-MM-DD");
   const formattedEndDate = dayjs(event.end_date).format("YYYY-MM-DD");
-  // const eventData = await getTopViewedItem([event], "Event");
 
   return {
     ...event,
@@ -59,6 +57,7 @@ export const getEventById = (id, ownerId) =>
   });
 
 export const getAllEvents = async (req, ownerId) => {
+  const body = req.body || {};
   const select = {
     id: true,
     heading: true,
@@ -87,7 +86,7 @@ export const getAllEvents = async (req, ownerId) => {
     prisma.one_source_events.count({ where }),
   ]);
 
-  const trackingData = await getTopViewedItem(events, "Event");
+  const trackingData = await getTopViewedItem(events, "Event" ,body);
 
   const updatedEvents = await Promise.all(
     events.map(async (event) => {
@@ -216,7 +215,7 @@ async function getFilters() {
 
   const filterDate = [
     ...new Set(
-    filterDateResult.map((event) => event.date)
+    filterDateResult.map((event) => new Date(event.date).toISOString().slice(0, 10))
   )];
   const filterAddress = [
     ...new Set(
