@@ -1,4 +1,3 @@
-// highlights/service.js
 import prisma from "../../database/prisma/client.js";
 import { getFormattedDate, getUploadedAt } from "../../core/utils/datetime.js";
 import {
@@ -44,7 +43,7 @@ const mapHighlight = async (highlight, withPdf = false, extra = {}) => {
     uploaded_at: getUploadedAt(created_at),
     formatted_date: getFormattedDate(created_at),
     content_id: getContentId(attach_content),
-    ...(withPdf && attach_content!=0 && { pdfs: await getPdf(attach_content) }),
+    ...(withPdf && attach_content != 0 && { pdfs: await getPdf(attach_content) }),
     ...extra,
   };
 };
@@ -86,10 +85,12 @@ export const getAllHighlights = async (req, userId) => {
     live_status: true,
     created_at: true,
   };
+
   const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
     section_type: sectionType,
     user_id: userId,
   });
+
   const [livePosts, nonLivePosts, total] = await Promise.all([
     prisma.highlight.findMany({
       select,
@@ -111,6 +112,7 @@ export const getAllHighlights = async (req, userId) => {
     (meta.page - 1) * meta.perPage,
     meta.page * meta.perPage
   );
+
   const stats = await getTopViewedItem(paginatedPosts, "Highlights", body);
   const mapped = await Promise.all(
     paginatedPosts.map((p) =>
@@ -132,8 +134,7 @@ export const getAllHighlights = async (req, userId) => {
   };
 };
 
-
-export const createOrUpdateHighlight = async (req, data, id, userId) => {
+export const createOrUpdateHighlight = async (data, id, userId, req) => {
   const numericId = id ? Number(id) : null;
   const sectionType = req.header("type") === "library" ? 1 : 0;
 
@@ -163,7 +164,7 @@ export const createOrUpdateHighlight = async (req, data, id, userId) => {
   });
 };
 
-export const deleteHighlight = async (req, id, userId) => {
+export const deleteHighlight = async (id, userId, req) => {
   const numericId = Number(id);
   const sectionType = req.header("type") === "library" ? 1 : 0;
 

@@ -1,4 +1,3 @@
-// highlights/controller.js
 import {
   asyncHandler,
   validateFields,
@@ -23,7 +22,13 @@ export const getHighlights = asyncHandler(async (req, res) => {
   }
 
   const { posts, pagination } = await highlightsService.getAllHighlights(req, userId);
-  return sendResponse(res, 200, "Highlights retrieved", { posts, pagination },{success: true});
+  return sendResponse(
+    res,
+    200,
+    "Highlights retrieved",
+    { posts, pagination },
+    { success: true }
+  );
 });
 
 export const createUpdateHighlights = asyncHandler(async (req, res) => {
@@ -36,7 +41,8 @@ export const createUpdateHighlights = asyncHandler(async (req, res) => {
   const post = await highlightsService.createOrUpdateHighlight(
     { image, heading, sub_heading, ...rest },
     id,
-    userId
+    userId,
+    req
   );
 
   const isUpdate = Boolean(id);
@@ -52,7 +58,7 @@ export const destroyHighlight = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const userId = req.owner?.authId;
 
-  const deleted = await highlightsService.deleteHighlight(id, userId);
+  const deleted = await highlightsService.deleteHighlight(id, userId, req);
   return deleted
     ? sendResponse(res, 200, "Post deleted successfully")
     : sendResponse(res, 404, "Post not found");
