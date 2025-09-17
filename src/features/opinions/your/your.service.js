@@ -184,7 +184,7 @@ export const createOrUpdateYourOpinion = async (req) => {
   };
 };
 
-export const destroyQuestion = async (req) => {
+export const deleteQuestion = async (req) => {
   const id = parseInt(req.params.id, 10);
 
   const question = await prisma.one_source_questions.findUnique({

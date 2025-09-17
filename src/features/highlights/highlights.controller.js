@@ -31,7 +31,7 @@ export const getHighlights = asyncHandler(async (req, res) => {
   );
 });
 
-export const createUpdateHighlights = asyncHandler(async (req, res) => {
+export const createOrUpdateHighlights = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const userId = req.createdBy.id;
   const { image, heading, sub_heading, ...rest } = req.body;
@@ -54,7 +54,7 @@ export const createUpdateHighlights = asyncHandler(async (req, res) => {
   );
 });
 
-export const destroyHighlight = asyncHandler(async (req, res) => {
+export const deleteHighlight = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const userId = req.createdBy.id;
 

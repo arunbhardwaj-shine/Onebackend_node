@@ -8,15 +8,15 @@ router
   .post(
     "/create-update-podcast",
     podcastValidation,
-    podcastController.createUpdatePodcast
+    podcastController.createOrUpdatePodcast
   )
   .put(
     "/create-update-podcast/:id",
     podcastValidation,
-    podcastController.createUpdatePodcast
+    podcastController.createOrUpdatePodcast
   );
 
-router.delete("/delete-podcast/:id", podcastController.destroyPodcast);
+router.delete("/delete-podcast/:id", podcastController.deletePodcast);
 
 
 export default router;

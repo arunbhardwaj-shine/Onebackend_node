@@ -14,13 +14,13 @@ export const getYourOpinions = asyncHandler(async (req, res) => {
   return sendResponse(res, 200, "Your opinions retrieved", data);
 });
 
-export const createUpdateYourOpinion = asyncHandler(async (req, res) => {
+export const createOrUpdateYourOpinion = asyncHandler(async (req, res) => {
   const questionResult = await yourOpinionService.createOrUpdateYourOpinion(req);
   return sendPromotionalResponse(res, questionResult.status, questionResult.data);
 });
 
 export const deleteYourOpinion = asyncHandler(async (req, res) => {
-  const questionResult = await yourOpinionService.destroyQuestion(req);
+  const questionResult = await yourOpinionService.deleteQuestion(req);
   return sendPromotionalResponse(res, questionResult.status, questionResult.data);
 });
 

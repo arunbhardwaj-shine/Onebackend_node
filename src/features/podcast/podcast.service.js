@@ -1,7 +1,7 @@
 import prisma from "../../database/prisma/client.js";
 import { getBaseSearchQuery } from "../../core/utils/helper.js";
 
-export const createUpdatePodcastService = async (req) => {
+export const createOrUpdatePodcastService = async (req) => {
   const { id } = req.params;
   const publishDate = new Date();
   let podcast;

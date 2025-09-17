@@ -16,7 +16,7 @@ export const getEvents = asyncHandler(async (req, res) => {
   return sendResponse(res, 200, "Events retrieved successfully", data);
 });
 
-export const createUpdateEvent = asyncHandler(async (req, res) => {
+export const createOrUpdateEvent = asyncHandler(async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return sendResponse(res, 422, "Validation errors", errors.array());

@@ -9,18 +9,18 @@ router.route("/get-symposium-highlights{/:id}").get(symposiumController.getSympo
 router.route("/get-symposium-materials{/:id}").get(symposiumController.getSymposiumMaterialsController).post(symposiumController.getSymposiumMaterialsController);
 router.delete(
   "/delete-symposium-highlight/:id",
-  symposiumController.destroySymposiumHighlight
+  symposiumController.deleteSymposiumHighlight
 );
 router
   .post(
     "/create-update-symposium-highlight",
     validateSymposiumHighlight,
-    symposiumController.createUpdateSymposiumHighlight
+    symposiumController.createOrUpdateSymposiumHighlight
   )
   .put(
     "/create-update-symposium-highlight/:id",
     validateSymposiumHighlight,
-    symposiumController.createUpdateSymposiumHighlight
+    symposiumController.createOrUpdateSymposiumHighlight
   );
 
 export default router;

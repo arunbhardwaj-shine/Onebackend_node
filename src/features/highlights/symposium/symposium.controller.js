@@ -20,7 +20,7 @@ export const getSymposiumMaterialsController = asyncHandler(async (req, res) => 
     const data = await symposiumService.getSymposiumMaterials(req, id);
     return sendResponse(res, 200, "Symposium Materials fetched successfully.", data);
 });
-export const destroySymposiumHighlight = asyncHandler(async (req, res) => {
+export const deleteSymposiumHighlight = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const deleted = await symposiumService.softDeleteSymposiumHighlight(id);
 
@@ -35,7 +35,7 @@ export const destroySymposiumHighlight = asyncHandler(async (req, res) => {
   );
 });
 
-export const createUpdateSymposiumHighlight = asyncHandler(async (req, res) => {
+export const createOrUpdateSymposiumHighlight = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const value = req.body;
   const created_by = req.createdBy.id;
