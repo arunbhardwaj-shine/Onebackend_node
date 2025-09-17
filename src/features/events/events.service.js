@@ -51,12 +51,12 @@ const processEvent = async (event, allCountsData, groupedCounts) => {
   };
 };
 
-export const getEventById = (id, ownerId) =>
+export const getEventById = (id, createdById) =>
   prisma.one_source_events.findFirst({
-    where: { id: Number(id), user_id: ownerId },
+    where: { id: Number(id), user_id: createdById },
   });
 
-export const getAllEvents = async (req, ownerId) => {
+export const getAllEvents = async (req, createdById) => {
   const body = req.body || {};
   const select = {
     id: true,
@@ -75,7 +75,7 @@ export const getAllEvents = async (req, ownerId) => {
   };
 
   const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
-    user_id: ownerId,
+    user_id: createdById,
   });
 
   const [liveEvents, nonLiveEvents, total] = await Promise.all([
@@ -120,7 +120,7 @@ export const getAllEvents = async (req, ownerId) => {
 };
 
 
-export const createOrUpdateEvent = async (data, id = null, ownerId) => {
+export const createOrUpdateEvent = async (data, id = null, createdById) => {
   const isRegistered = data.is_registered === "Yes" || data.is_registered === 1;
 
   const eventData = {
@@ -135,12 +135,12 @@ export const createOrUpdateEvent = async (data, id = null, ownerId) => {
     image_url: data.image_url,
     is_registered: isRegistered ? 1 : 0,
     link: isRegistered ? data.link || "" : "",
-    user_id: ownerId,
+    user_id: createdById,
   };
 
   const updatedEvent = await prisma.$transaction(async (tx) => {
     const event = await tx.one_source_events.upsert({
-      where: { id: parseInt(id) || -1, user_id: ownerId },
+      where: { id: parseInt(id) || -1, user_id: createdById },
       update: eventData,
       create: eventData,
     });
@@ -193,9 +193,9 @@ export const createOrUpdateEvent = async (data, id = null, ownerId) => {
   return updatedEvent;
 };
 
-export const deleteEvent = async (id, ownerId) => {
+export const deleteEvent = async (id, createdById) => {
   const event = await prisma.one_source_events.findUnique({
-    where: { id: Number(id), user_id: ownerId },
+    where: { id: Number(id), user_id: createdById },
   });
 
   if (!event) {

@@ -59,18 +59,18 @@ export const getLatestPosts = async () => {
   return Promise.all(highlights.map((h) => mapHighlight(h)));
 };
 
-export const getPostById = async (id, userId) => {
+export const getPostById = async (id, createdById) => {
   const numericId = Number(id);
 
   const highlight = await prisma.highlight.findUnique({
-    where: { id: numericId, user_id: userId },
+    where: { id: numericId, user_id: createdById },
     select: highlightSelect,
   });
 
   return highlight ? mapHighlight(highlight, true) : null;
 };
 
-export const getAllHighlights = async (req, userId) => {
+export const getAllHighlights = async (req, createdById) => {
   const body = req.body || {};
   const sectionType = req.header("type") === "library" ? 1 : 0;
 
@@ -88,7 +88,7 @@ export const getAllHighlights = async (req, userId) => {
 
   const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
     section_type: sectionType,
-    user_id: userId,
+    user_id: createdById,
   });
 
   const [livePosts, nonLivePosts, total] = await Promise.all([
@@ -134,7 +134,7 @@ export const getAllHighlights = async (req, userId) => {
   };
 };
 
-export const createOrUpdateHighlight = async (data, id, userId, req) => {
+export const createOrUpdateHighlight = async (data, id, createdById, req) => {
   const numericId = id ? Number(id) : null;
   const sectionType = req.header("type") === "library" ? 1 : 0;
 
@@ -145,7 +145,7 @@ export const createOrUpdateHighlight = async (data, id, userId, req) => {
     highlight_type: data.highlight_type || "",
     attach_content: data.attach_content ?? 0,
     image_url: data.image,
-    user_id: userId || 0,
+    user_id: createdById || 0,
     section_type: sectionType,
   };
 
@@ -164,12 +164,12 @@ export const createOrUpdateHighlight = async (data, id, userId, req) => {
   });
 };
 
-export const deleteHighlight = async (id, userId, req) => {
+export const deleteHighlight = async (id, createdById, req) => {
   const numericId = Number(id);
   const sectionType = req.header("type") === "library" ? 1 : 0;
 
   const post = await prisma.highlight.findUnique({
-    where: { id: numericId, user_id: userId, section_type: sectionType },
+    where: { id: numericId, user_id: createdById, section_type: sectionType },
     select: { id: true, position: true },
   });
 
@@ -183,7 +183,7 @@ export const deleteHighlight = async (id, userId, req) => {
     prisma.highlight.updateMany({
       where: {
         position: { gt: post.position },
-        user_id: userId,
+        user_id: createdById,
         deleted_at: null,
       },
       data: { position: { decrement: 1 } },

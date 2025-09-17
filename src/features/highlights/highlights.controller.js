@@ -12,16 +12,16 @@ export const index = asyncHandler(async (req, res) => {
 
 export const getHighlights = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const userId = req.createdBy.id;
+  const createdById = req.createdBy.id;
 
   if (id) {
-    const post = await highlightsService.getPostById(id, userId);
+    const post = await highlightsService.getPostById(id,createdById );
     return post
       ? sendResponse(res, 200, "Post retrieved", post)
       : sendResponse(res, 404, "Post not found");
   }
 
-  const { posts, pagination } = await highlightsService.getAllHighlights(req, userId);
+  const { posts, pagination } = await highlightsService.getAllHighlights(req,createdById );
   return sendResponse(
     res,
     200,

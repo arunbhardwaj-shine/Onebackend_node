@@ -52,9 +52,9 @@ export const getVideosWithRatings = async (userId) => {
   );
 };
 
-export const getVideoById = (id, ownerId) =>
+export const getVideoById = (id, createdById) =>
   prisma.one_source_videos.findFirst({
-    where: { id: Number(id), user_id: ownerId },
+    where: { id: Number(id), user_id: createdById },
   });
 
 export const getExpertOpinions = async (req) => {
@@ -203,19 +203,19 @@ export const getExpertOpinions = async (req) => {
 
 
 
-export const createOrUpdateExpertOpinion = async (data, id = null, ownerId) => {
+export const createOrUpdateExpertOpinion = async (data, id = null, createdById) => {
   const finalData = {
     video_url: data.video_url,
     poster_url: data.poster_url,
     heading: data.heading,
     sub_heading: data.sub_heading,
     video_duration: new Date(`1970-01-01T${data.video_duration || "0"}Z`),
-    user_id: ownerId,
+    user_id: createdById,
   };
 
   if (id) {
     const existing = await prisma.one_source_videos.findFirst({
-      where: { id: +id, user_id: ownerId },
+      where: { id: +id, user_id: createdById },
     });
 
     if (!existing) throw new Error("Video not found");
@@ -228,7 +228,7 @@ export const createOrUpdateExpertOpinion = async (data, id = null, ownerId) => {
 
   const { _max } = await prisma.one_source_videos.aggregate({
     _max: { position: true },
-    where: { user_id: ownerId },
+    where: { user_id: createdById },
   });
 
   return prisma.one_source_videos.create({
@@ -241,11 +241,11 @@ export const createOrUpdateExpertOpinion = async (data, id = null, ownerId) => {
 };
 
 // Soft delete expert opinion
-export const deleteExpertOpinion = async (id, ownerId) => {
+export const deleteExpertOpinion = async (id, createdById) => {
   const numericId = Number(id);
 
   const existingVideo = await prisma.one_source_videos.findFirst({
-    where: { id: numericId, user_id: ownerId },
+    where: { id: numericId, user_id: createdById },
   });
 
   if (!existingVideo) {
