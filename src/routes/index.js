@@ -1,4 +1,3 @@
-// src/routes/index.js
 import express from "express";
 import multer from "multer";
 
@@ -23,27 +22,27 @@ import cronsRouter from "../features/crons/router.js";
 const router = express.Router();
 const upload = multer();
 
-// Image-related endpoints
+// ---- Image Upload Endpoints ----
 router.post("/update-template", upload.single("image_url"), updateTemplate);
 router.post("/upload-image", upload.single("image"), imageUploadAws);
 
-// Routes requiring informedAuthMiddleware
-const protectedRoutes = [
-  ["/highlights", highlightsRouter],
-  ["/expert-opinions", expertOpinionsRouter],
-  ["/your-opinions", yourOpinionsRouter],
-  ["/events", eventsRouter],
-  ["/symposium", symposiumRouter],
-  ["/rnd", rndRouter],
-  ["/root", rootRouter],
-  ["/podcast", podcastRouter],
-];
+// ---- Protected Routes ----
+const protectedRoutes = {
+  "/highlights": highlightsRouter,
+  "/expert-opinions": expertOpinionsRouter,
+  "/your-opinions": yourOpinionsRouter,
+  "/events": eventsRouter,
+  "/symposium": symposiumRouter,
+  "/rnd": rndRouter,
+  "/root": rootRouter,
+  "/podcast": podcastRouter,
+};
 
-protectedRoutes.forEach(([path, route]) =>
-  router.use(path, informedAuthMiddleware, route)
-);
+Object.entries(protectedRoutes).forEach(([path, route]) => {
+  router.use(path, informedAuthMiddleware, route);
+});
 
-// Public routes
+// ---- Public Routes ----
 router.use("/promotions", promotionsRouter);
 router.use("/auth", authRouter);
 router.use("/tracking", trackingRouter);

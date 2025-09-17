@@ -5,16 +5,16 @@ const router = Router();
 router.post(
   "/create-update-expert-opinion{/:id}",
   expertOpinionValidation,
-  expertOpinionController.createUpdateExpertOpinion
+  expertOpinionController.createOrUpdateExpertOpinion
 );
 router.put(
   "/create-update-expert-opinion{/:id}",
   expertOpinionValidation,
-  expertOpinionController.createUpdateExpertOpinion
+  expertOpinionController.createOrUpdateExpertOpinion
 );
 router.delete(
   "/delete-expert-opinion/:id",
-  expertOpinionController.destroyExpertOpinion
+  expertOpinionController.deleteExpertOpinion
 );
 
 router.get(
