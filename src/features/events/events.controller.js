@@ -4,7 +4,7 @@ import * as eventService from "./events.service.js";
 
 export const getEvents = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const userId = req.owner?.authId;
+  const userId = req.createdBy.id;
 
   if (id) {
     const event = await eventService.getEventById(id, userId);
@@ -24,7 +24,7 @@ export const createUpdateEvent = asyncHandler(async (req, res) => {
 
   const data = req.body;
   const id = req.params.id || null;
-  const userId = req.owner?.authId;
+  const userId = req.createdBy.id;
 
   try {
     const event = await eventService.createOrUpdateEvent(data, id, userId);
@@ -40,7 +40,7 @@ export const createUpdateEvent = asyncHandler(async (req, res) => {
 });
 
 export const deleteEvent = asyncHandler(async (req, res) => {
-  const userId = req.owner?.authId;
+  const userId = req.createdBy.id;
   const deleted = await eventService.deleteEvent(req.params.id, userId);
   if (!deleted) return sendResponse(res, 404, "Event not found");
   return sendResponse(res, 200, "Event deleted successfully");

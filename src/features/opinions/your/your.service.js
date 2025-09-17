@@ -19,7 +19,7 @@ export const getAllYourOpinions = async (req) => {
     const { pagination, where, meta } = getBaseSearchQuery(
       req,
       ["question_title"],
-      { user_id: req.owner.authId }
+      { user_id: req.createdBy.id }
     );
 
     console.log( pagination, where, meta );
@@ -112,7 +112,7 @@ export const createOrUpdateYourOpinion = async (req) => {
   const { question_title, question_type, option } = req.body;
   const id = req.params.id ? parseInt(req.params.id, 10) : null;
   // const userId = req.body.frontendId || req.user?.id || 0;
-  const userId = req.owner.authId;
+  const userId = req.createdBy.id;
 
   const result = await prisma.$transaction(async (tx) => {
     let question;

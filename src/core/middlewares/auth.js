@@ -49,8 +49,8 @@ export const informedAuthMiddleware = async (req, res, next) => {
         var decrypt = crypto.createDecipheriv(method, key, vector);
         const decryptData =
           decrypt.update(token, "base64", "utf8") + decrypt.final("utf8");
-        req.owner = {
-          authId: decryptData ==22899?3:decryptData,
+        req.createdBy = {
+          id: decryptData == 22899 ? 3 : decryptData,
           name: decoded?.name,
           groupId: decoded?.groupId,
           passwordId: decoded?.passwordId,

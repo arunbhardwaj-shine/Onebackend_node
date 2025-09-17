@@ -292,7 +292,7 @@ export const getSymposiumMaterials = async (req, id) => {
 
   const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
     symposium_id: Number(id),
-    // user_id: req.owner?.authId || 0,
+    // user_id: req.createdBy.id || 0,
   });
 
   const [videos, total] = await Promise.all([

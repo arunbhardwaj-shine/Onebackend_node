@@ -8,7 +8,7 @@ export const getLinkedVideos = asyncHandler(async (req, res) => {
 
 export const getSymposiumHighlight = asyncHandler(async (req, res) => {
   const id = req.params.id ? Number(req.params.id) : null;
-  const userId = req.owner?.authId;
+  const userId = req.createdBy.id;
   const data = await symposiumService.getAllSymposiumHighlights(req, userId);
   return sendResponse(res, 200, "Symposium Highlights fetched successfully.", data);
 });
@@ -38,7 +38,7 @@ export const destroySymposiumHighlight = asyncHandler(async (req, res) => {
 export const createUpdateSymposiumHighlight = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const value = req.body;
-  const created_by = req.owner.authId;
+  const created_by = req.createdBy.id;
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return sendResponse(res, 422, "Validation errors", errors.mapped());

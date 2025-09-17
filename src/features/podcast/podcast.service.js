@@ -43,7 +43,7 @@ export const createUpdatePodcastService = async (req) => {
       data: updatedPodcast,
     };
   } else {
-    const created_by = req.owner.authId;
+    const created_by = req.createdBy.id;
     const newPodcast = await prisma.one_source_podcasts.create({
       data: {
         heading: req.body.heading,

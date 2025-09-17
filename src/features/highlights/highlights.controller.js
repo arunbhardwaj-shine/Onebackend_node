@@ -12,7 +12,7 @@ export const index = asyncHandler(async (req, res) => {
 
 export const getHighlights = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const userId = req.owner?.authId;
+  const userId = req.createdBy.id;
 
   if (id) {
     const post = await highlightsService.getPostById(id, userId);
@@ -33,7 +33,7 @@ export const getHighlights = asyncHandler(async (req, res) => {
 
 export const createUpdateHighlights = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const userId = req.owner?.authId;
+  const userId = req.createdBy.id;
   const { image, heading, sub_heading, ...rest } = req.body;
 
   if (!validateFields({ image, heading, sub_heading }, res)) return;
@@ -56,7 +56,7 @@ export const createUpdateHighlights = asyncHandler(async (req, res) => {
 
 export const destroyHighlight = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const userId = req.owner?.authId;
+  const userId = req.createdBy.id;
 
   const deleted = await highlightsService.deleteHighlight(id, userId, req);
   return deleted

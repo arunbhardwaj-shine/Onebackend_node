@@ -14,7 +14,7 @@ export const videoIndex = asyncHandler(async (req, res) => {
 
 export const getExpertOpinions = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const userId = req.owner?.authId;
+  const userId = req.createdBy.id;
 
   if (id) {
     const post = await videoService.getVideoById(id);
@@ -41,7 +41,7 @@ export const createUpdateExpertOpinion = asyncHandler(async (req, res) => {
 
   const { body, params } = req;
   const id = params.id || null;
-  const userId = req.owner?.authId;
+  const userId = req.createdBy.id;
 
   try {
     const video = await videoService.createOrUpdateExpertOpinion(
@@ -64,7 +64,7 @@ export const createUpdateExpertOpinion = asyncHandler(async (req, res) => {
 });
 
 export const destroyExpertOpinion = asyncHandler(async (req, res) => {
-  const userId = req.owner?.authId;
+  const userId = req.createdBy.id;
   await videoService.deleteExpertOpinion(req.params.id, userId);
   return sendResponse(res, 200, "Video deleted successfully");
 });

@@ -59,7 +59,7 @@ export const getVideoById = (id, ownerId) =>
 
 export const getExpertOpinions = async (req) => {
   const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
-    user_id: req.owner?.authId || 0,
+    user_id: req.createdBy.id || 0,
   });
 
   const select = {
