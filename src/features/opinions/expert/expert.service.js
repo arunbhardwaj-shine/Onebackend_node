@@ -177,16 +177,8 @@ export const getExpertOpinions = async (req) => {
       video_duration: new Date(video.video_duration)
         .toISOString()
         .substr(11, 8),
-      date: new Date(video.created_at).toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      }),
-      created_at: new Date(video.created_at).toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      }),
+      date:dayjs(question.created_at).format("MMM DD . YYYY"),
+      created_at: dayjs(question.created_at).format("MMM DD . YYYY"),
     };
   });
 

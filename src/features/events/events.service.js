@@ -35,7 +35,7 @@ const processEvent = async (event, allCountsData, groupedCounts) => {
     uploaded_at: getUploadedAt(event.created_at),
     formatted_date: getFormattedDate(event.created_at),
     current_event_status: await getCurrentEventStatus(event),
-    modified_date: getFormattedDate(event.created_at),
+    modified_date: dayjs(event.end_date).format("ddd MMM DD YYYY HH:mm:ss"),
     time: `${startTime} - ${endTime} ${event.timezone}`,
     start_time: startTime,
     end_time: endTime,

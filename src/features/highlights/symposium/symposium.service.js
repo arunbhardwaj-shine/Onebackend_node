@@ -1,13 +1,18 @@
 import {
   getBaseSearchQuery,
+  getImageUrl,
   getPdfIds,
   getTopViewedItem,
 } from "../../../core/utils/helper.js";
 import prisma from "../../../database/prisma/client.js";
 import VideoTracking from "../../../database/models/mongodb/VideoTracking.js";
 import SymposiumTracking from "../../../database/models/mongodb/SymposiumTracking.js";
+import {
+  getFormattedDate,
+  getUploadedAt,
+} from "../../../core/utils/datetime.js";
 
-export const getAllSymposiumHighlights = async (req,userId) => {
+export const getAllSymposiumHighlights = async (req, userId) => {
   const body = req.body || {};
   const select = {
     id: true,
@@ -21,8 +26,8 @@ export const getAllSymposiumHighlights = async (req,userId) => {
     created_at: true,
   };
 
-  const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"],{
-    created_by: userId
+  const { where, pagination, meta } = getBaseSearchQuery(req, ["heading"], {
+    created_by: userId,
   });
 
   const [liveHighlights, nonLiveHighlights, total] = await Promise.all([
@@ -43,7 +48,11 @@ export const getAllSymposiumHighlights = async (req,userId) => {
   const symposiumHighlights = [...liveHighlights, ...nonLiveHighlights];
   const symposiumIds = symposiumHighlights.map((s) => s.id);
 
-  const trackingData = await getTopViewedItem(symposiumHighlights, "Symposium", body);
+  const trackingData = await getTopViewedItem(
+    symposiumHighlights,
+    "Symposium",
+    body
+  );
 
   const ratings = await prisma.one_source_ratings.findMany({
     where: { video_id: 0, symposium_id: { in: symposiumIds } },
@@ -67,7 +76,13 @@ export const getAllSymposiumHighlights = async (req,userId) => {
   });
 
   const updatedSymposiumHighlights = symposiumHighlights.map((s) => {
-    const ratings = videosRatingsCount[s.id] || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    const ratings = videosRatingsCount[s.id] || {
+      1: 0,
+      2: 0,
+      3: 0,
+      4: 0,
+      5: 0,
+    };
     const totalUsers = Object.values(ratings).reduce((a, b) => a + b, 0);
     const weightedSum = Object.entries(ratings).reduce(
       (sum, [rate, count]) => sum + Number(rate) * count,
@@ -81,7 +96,12 @@ export const getAllSymposiumHighlights = async (req,userId) => {
       totalSharedViews: (trackingData.totalSharedViews[s.id] || []).length,
       uniqueSharedViews: (trackingData.uniqueSharedViews[s.id] || []).length,
       ratings,
-      whole_rating: totalUsers > 0 ? Number((weightedSum / totalUsers).toFixed(2)) : 0,
+      whole_rating:
+        totalUsers > 0 ? Number((weightedSum / totalUsers).toFixed(2)) : 0,
+      image: getImageUrl(s.image_url, "images"),
+      uploaded_at: getUploadedAt(s.created_at),
+      formatted_date: getFormattedDate(s.created_at),
+      speaker_img_url: getImageUrl(s.speaker_img_url, "images"),
     };
   });
 

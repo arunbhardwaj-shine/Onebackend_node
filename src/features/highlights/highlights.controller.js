@@ -21,6 +21,7 @@ export const getHighlights = asyncHandler(async (req, res) => {
       : sendResponse(res, 404, "Post not found");
   }
 
+
   const { posts, pagination } = await highlightsService.getAllHighlights(req,createdById );
   return sendResponse(
     res,
@@ -35,14 +36,12 @@ export const createOrUpdateHighlights = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const userId = req.createdBy.id;
   const { image, heading, sub_heading, ...rest } = req.body;
-
-  if (!validateFields({ image, heading, sub_heading }, res)) return;
-
+  const sectionType = req.header("type") === "library" ? 1 : 0;
+  
   const post = await highlightsService.createOrUpdateHighlight(
-    { image, heading, sub_heading, ...rest },
+    { image, heading, sub_heading, sectionType, ...rest },
     id,
-    userId,
-    req
+    userId
   );
 
   const isUpdate = Boolean(id);

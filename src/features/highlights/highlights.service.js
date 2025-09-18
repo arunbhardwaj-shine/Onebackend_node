@@ -134,9 +134,8 @@ export const getAllHighlights = async (req, createdById) => {
   };
 };
 
-export const createOrUpdateHighlight = async (data, id, createdById, req) => {
+export const createOrUpdateHighlight = async (data, id, createdById) => {
   const numericId = id ? Number(id) : null;
-  const sectionType = req.header("type") === "library" ? 1 : 0;
 
   const highlightData = {
     heading: data.heading,
@@ -166,10 +165,8 @@ export const createOrUpdateHighlight = async (data, id, createdById, req) => {
 
 export const deleteHighlight = async (id, createdById, req) => {
   const numericId = Number(id);
-  const sectionType = req.header("type") === "library" ? 1 : 0;
-
   const post = await prisma.highlight.findUnique({
-    where: { id: numericId, user_id: createdById, section_type: sectionType },
+    where: { id: numericId, user_id: createdById },
     select: { id: true, position: true },
   });
 

@@ -7,6 +7,7 @@ import {
   getFormattedDate,
   getUploadedAt,
 } from "../../../core/utils/datetime.js";
+import dayjs from "dayjs";
 
 export const getYourOpinionById = (id) =>
   prisma.one_source_questions.findUnique({
@@ -60,11 +61,8 @@ export const getAllYourOpinions = async (req) => {
           one_source_user_answers: undefined,
           formatted_date: getFormattedDate(question.created_at),
           uploaded_at: getUploadedAt(question.created_at),
-          created_at: new Date(question.created_at).toLocaleDateString("en-US", {
-            month: "long",
-            day: "numeric",
-            year: "numeric",
-          }),
+          // "created_at": "Jul 11 . 2025", i want this format for created_at
+          created_at: dayjs(question.created_at).format("MMM DD . YYYY"),
         };
       })
     );
