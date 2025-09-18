@@ -30,22 +30,16 @@ export const getAllSymposiumHighlights = async (req, userId) => {
     created_by: userId,
   });
 
-  const [liveHighlights, nonLiveHighlights, total] = await Promise.all([
+  const [symposiumHighlights, total] = await Promise.all([
     prisma.symposium_highlights.findMany({
-      where: { ...where, live_status: 1 },
+      where: { ...where },
       select,
-      orderBy: { created_at: "desc" },
-    }),
-    prisma.symposium_highlights.findMany({
-      where: { ...where, NOT: { live_status: 1 } },
-      select,
-      orderBy: { created_at: "desc" },
+      orderBy: [{ live_status: "desc" }, { created_at: "desc" }],
       ...pagination,
     }),
     prisma.symposium_highlights.count({ where }),
   ]);
 
-  const symposiumHighlights = [...liveHighlights, ...nonLiveHighlights];
   const symposiumIds = symposiumHighlights.map((s) => s.id);
 
   const trackingData = await getTopViewedItem(

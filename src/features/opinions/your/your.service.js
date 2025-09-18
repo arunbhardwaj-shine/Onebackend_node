@@ -23,32 +23,21 @@ export const getAllYourOpinions = async (req) => {
       { user_id: req.createdBy.id }
     );
 
-    console.log( pagination, where, meta );
-    
-    const [liveQuestions, nonLiveQuestions, total] = await Promise.all([
+    const [questionsRaw, total, ] = await Promise.all([
+
       prisma.one_source_questions.findMany({
-        where: { ...where, live_status: 1 },
+        where: { ...where },
         include: {
           one_source_user_answers: {
             select: { question_id: true, user_id: true },
           },
         },
-        orderBy: { created_at: "desc" },
-      }),
-      prisma.one_source_questions.findMany({
-        where: { ...where, NOT: { live_status: 1 } },
-        include: {
-          one_source_user_answers: {
-            select: { question_id: true, user_id: true },
-          },
-        },
-        orderBy: { created_at: "desc" },
+      orderBy: [{ live_status: "desc" },{ created_at: "desc" }],
         ...pagination,
       }),
       prisma.one_source_questions.count({ where }),
     ]);
 
-    const questionsRaw = [...liveQuestions, ...nonLiveQuestions];
 
     const questionsWithUserCount = await Promise.all(
       questionsRaw.map(async (question) => {

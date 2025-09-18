@@ -91,23 +91,15 @@ export const getAllHighlights = async (req, createdById) => {
     user_id: createdById,
   });
 
-  const [livePosts, nonLivePosts, total] = await Promise.all([
+  const [posts, total] = await Promise.all([
     prisma.highlight.findMany({
       select,
-      where: { ...where, live_status: 1 },
-      orderBy: { created_at: "desc" },
-    }),
-    prisma.highlight.findMany({
-      select,
-      where: { ...where, live_status: { not: 1 } },
-      orderBy: { created_at: "desc" },
+      where: { ...where },
+      orderBy: [{ live_status: "desc" }, { position: "asc" },],
       ...pagination,
     }),
     prisma.highlight.count({ where }),
   ]);
-
-  let posts = [...livePosts, ...nonLivePosts];
-
   const paginatedPosts = posts.slice(
     (meta.page - 1) * meta.perPage,
     meta.page * meta.perPage

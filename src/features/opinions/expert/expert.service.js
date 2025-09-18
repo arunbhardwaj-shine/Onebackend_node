@@ -8,6 +8,7 @@ import {
   getFormattedDate,
   getUploadedAt,
 } from "../../../core/utils/datetime.js";
+import dayjs from "dayjs";
 
 export const getVideosWithRatings = async (userId) => {
   const videos = await prisma.one_source_videos.findMany({
@@ -76,22 +77,16 @@ export const getExpertOpinions = async (req) => {
     created_at: true,
   };
 
-  const [liveVideos, nonLiveVideos, total] = await Promise.all([
+  const [videosRaw, total, ] = await Promise.all([
     prisma.one_source_videos.findMany({
-      where: { ...where, live_status: 1 },
+      where: { ...where },
       select,
-      orderBy: { created_at: "desc" },
-    }),
-    prisma.one_source_videos.findMany({
-      where: { ...where, NOT: { live_status: 1 } },
-      select,
-      orderBy: { created_at: "desc" },
+      orderBy: [{ live_status: "desc" }, { position: "asc" },{ created_at: "desc" }],
       ...pagination,
     }),
     prisma.one_source_videos.count({ where }),
   ]);
 
-  const videosRaw = [...liveVideos, ...nonLiveVideos];
   const videoIds = videosRaw.map((v) => v.id);
 
   let activity = await VideoTracking.find({
@@ -177,8 +172,8 @@ export const getExpertOpinions = async (req) => {
       video_duration: new Date(video.video_duration)
         .toISOString()
         .substr(11, 8),
-      date:dayjs(question.created_at).format("MMM DD . YYYY"),
-      created_at: dayjs(question.created_at).format("MMM DD . YYYY"),
+      date:dayjs(video.created_at).format("MMM DD . YYYY"),
+      created_at: dayjs(video.created_at).format("MMM DD . YYYY"),
     };
   });
 
