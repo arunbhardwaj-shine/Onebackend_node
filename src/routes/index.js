@@ -15,7 +15,7 @@ import promotionsRouter from "../features/tracking/promotion/promotion.router.js
 import rndRouter from "../features/rnd/rnd.router.js";
 import trackingRouter from "../features/tracking/tracking.router.js";
 import symposiumRouter from "../features/highlights/symposium/symposium.router.js";
-import rootRouter from "../features/root/root.router.js";
+import globalRouter from "../features/global/global.router.js";
 import podcastRouter from "../features/podcast/podcast.router.js";
 import cronsRouter from "../features/crons/router.js";
 
@@ -34,7 +34,7 @@ const protectedRoutes = {
   "/events": eventsRouter,
   "/symposium": symposiumRouter,
   "/rnd": rndRouter,
-  "/root": rootRouter,
+  "/global": globalRouter,
   "/podcast": podcastRouter,
 };
 

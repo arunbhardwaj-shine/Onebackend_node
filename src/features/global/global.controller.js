@@ -1,5 +1,5 @@
 import { asyncHandler, sendResponse } from "../../core/utils/shared.js";
-import * as globalApiService from "./root.service.js";
+import * as globalApiService from "./global.service.js";
 import { validationResult } from "express-validator";
 
 export const totalHcp = asyncHandler(async (req, res) => {

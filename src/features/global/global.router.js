@@ -1,5 +1,5 @@
 import express from "express";
-import * as globalApiController from "./root.controller.js";
+import * as globalApiController from "./global.controller.js";
 const router = express.Router();
 
 router.post("/total-hcp",globalApiController.totalHcp);
