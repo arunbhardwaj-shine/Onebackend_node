@@ -34,10 +34,8 @@ export const getBaseSearchQuery = (
   const search = req.query?.q || "";
   const filter = req.body?.filter ? req.body.filter : {};
 
-  
-
   const baseWhere = {
-    ...extraWhere
+    ...extraWhere,
   };
 
   if (search && searchColumns.length > 0) {
@@ -55,13 +53,12 @@ export const getBaseSearchQuery = (
   }
 
   const year = req?.body?.year;
-  if(year && year?.toLowerCase() != 'all') {
+  if (year && year?.toLowerCase() != "all") {
     baseWhere.created_at = {
-        gte: new Date(`${year}-01-01`),
-        lte: new Date(`${year}-12-31`),
-      };
+      gte: new Date(`${year}-01-01`),
+      lte: new Date(`${year}-12-31`),
+    };
   }
-
 
   return {
     where: baseWhere,
@@ -190,9 +187,7 @@ export const getTopViewedItem = async (items, action, body = {}) => {
 
   const getTopId = (counts) =>
     Object.keys(counts).length > 0
-      ? Object.keys(counts).reduce((a, b) =>
-          counts[a] > counts[b] ? a : b
-        )
+      ? Object.keys(counts).reduce((a, b) => (counts[a] > counts[b] ? a : b))
       : null;
 
   const topViewedItemId = getTopId(groupedCounts);
@@ -218,7 +213,6 @@ export const getTopViewedItem = async (items, action, body = {}) => {
     ),
   };
 };
-
 
 export const getIgnoreList = async (req) => {
   const allCisIds = [
@@ -258,7 +252,6 @@ export const getIp = async (req) => {
   return ip || "UNKNOWN";
 };
 
-
 export async function ignoreIds() {
   const profileIds = await getIgnoreList();
 
@@ -271,10 +264,7 @@ export async function ignoreIds() {
 
   const userIds = users.map((u) => u.id);
 
-  return [
-    ...userIds,
-    ...testUsers
-  ];
+  return [...userIds, ...testUsers];
 }
 
 export const validateTrackingBody = (body = {}) => {
@@ -361,7 +351,7 @@ export function getSelectedDatesFilters(req) {
     if (typeof req.query.selectedDates === "string") {
       selectedDates = req.query.selectedDates
         .split(",")
-        .map(d => d.trim())
+        .map((d) => d.trim())
         .filter(Boolean);
     } else {
       selectedDates = Array.isArray(req.query.selectedDates)
@@ -375,7 +365,7 @@ export function getSelectedDatesFilters(req) {
     let year = req.query.year;
 
     if (typeof year === "string" && year.includes(",")) {
-      return year.split(",").map(y => parseInt(y.trim(), 10));
+      return year.split(",").map((y) => parseInt(y.trim(), 10));
     }
 
     return [parseInt(year, 10)];
@@ -384,7 +374,12 @@ export function getSelectedDatesFilters(req) {
   return [];
 }
 
-export function getSelectedDatesQuery(where = {}, column = "createdAt", year = 0, req = null) {
+export function getSelectedDatesQuery(
+  where = {},
+  column = "createdAt",
+  year = 0,
+  req = null
+) {
   let selectedDates = [];
 
   if (year !== 0) {
@@ -393,7 +388,6 @@ export function getSelectedDatesQuery(where = {}, column = "createdAt", year = 0
     selectedDates = getSelectedDatesFilters(req);
   }
 
-  
   if (selectedDates.length > 0) {
     return {
       ...where,
@@ -407,7 +401,12 @@ export function getSelectedDatesQuery(where = {}, column = "createdAt", year = 0
   return where;
 }
 
-export function getSelectedDatesQueryRaw(column = "created_at", alias = null, year = 0, req = null) {
+export function getSelectedDatesQueryRaw(
+  column = "created_at",
+  alias = null,
+  year = 0,
+  req = null
+) {
   let selectedDates = [];
 
   if (year !== 0) {
@@ -417,7 +416,7 @@ export function getSelectedDatesQueryRaw(column = "created_at", alias = null, ye
       if (typeof req.query.selectedDates === "string") {
         selectedDates = req.query.selectedDates
           .split(",")
-          .map(d => parseInt(d.trim(), 10))
+          .map((d) => parseInt(d.trim(), 10))
           .filter(Boolean);
       } else {
         selectedDates = Array.isArray(req.query.selectedDates)
@@ -427,7 +426,7 @@ export function getSelectedDatesQueryRaw(column = "created_at", alias = null, ye
     } else if (req.query.year && req.query.year !== "all") {
       let yearVal = req.query.year;
       if (typeof yearVal === "string" && yearVal.includes(",")) {
-        selectedDates = yearVal.split(",").map(y => parseInt(y.trim(), 10));
+        selectedDates = yearVal.split(",").map((y) => parseInt(y.trim(), 10));
       } else {
         selectedDates = [parseInt(yearVal, 10)];
       }
@@ -435,10 +434,12 @@ export function getSelectedDatesQueryRaw(column = "created_at", alias = null, ye
   }
 
   if (selectedDates.length > 0) {
-    const yearsList = selectedDates.filter(y => !isNaN(y));
+    const yearsList = selectedDates.filter((y) => !isNaN(y));
     if (yearsList.length > 0) {
       return {
-        sql: `AND YEAR(${alias || column}) IN (${yearsList.map(() => "?").join(",")})`,
+        sql: `AND YEAR(${alias || column}) IN (${yearsList
+          .map(() => "?")
+          .join(",")})`,
         params: yearsList,
       };
     }
@@ -447,26 +448,28 @@ export function getSelectedDatesQueryRaw(column = "created_at", alias = null, ye
   return { sql: "", params: [] };
 }
 
- export async function getValidUserCount(userIds) {
+export async function getValidUserCount(userIds) {
   if (!Array.isArray(userIds) || userIds.length === 0) return [];
 
   const userAnswers = await prisma.users.findMany({
     where: { id: { in: userIds } },
-    select: { id: true }
+    select: { id: true },
   });
 
-  const existingIds = userAnswers.map(u => u.id); 
-  return userIds.filter(id => existingIds.includes(id));
+  const existingIds = userAnswers.map((u) => u.id);
+  return userIds.filter((id) => existingIds.includes(id));
 }
 
-
 export function getSelectedCountriesFilters(body) {
-  body.filter=body.filter || {};
+  body.filter = body.filter || {};
   let selectedCountries = body.filter.countries || null;
   let selectedRegions = body.filter.regions || null;
   if (selectedCountries && selectedCountries.length > 0) {
     if (typeof selectedCountries === "string") {
-      selectedCountries = selectedCountries.split(",").map(c => c.trim()).filter(Boolean);
+      selectedCountries = selectedCountries
+        .split(",")
+        .map((c) => c.trim())
+        .filter(Boolean);
     }
 
     if (!selectedRegions || selectedRegions.length === 0) {
@@ -480,9 +483,16 @@ export function getSelectedCountriesFilters(body) {
     return selectedCountries;
   }
 
-  if ((!selectedCountries || selectedCountries.length === 0) && selectedRegions && selectedRegions.length > 0) {
+  if (
+    (!selectedCountries || selectedCountries.length === 0) &&
+    selectedRegions &&
+    selectedRegions.length > 0
+  ) {
     if (typeof selectedRegions === "string") {
-      selectedRegions = selectedRegions.split(",").map(r => r.trim()).filter(Boolean);
+      selectedRegions = selectedRegions
+        .split(",")
+        .map((r) => r.trim())
+        .filter(Boolean);
     }
 
     const countries = Object.entries(countryRegionMap)
@@ -500,10 +510,107 @@ export function getSelectedRegionsFilters(req) {
 
   if (selectedRegions && selectedRegions.length > 0) {
     if (typeof selectedRegions === "string") {
-      selectedRegions = selectedRegions.split(",").map(r => r.trim()).filter(Boolean);
+      selectedRegions = selectedRegions
+        .split(",")
+        .map((r) => r.trim())
+        .filter(Boolean);
     }
     return selectedRegions;
   }
 
   return [];
 }
+
+export const getItemViews = async (items, action, body = {}) => {
+  const itemIds = items.map((post) => Number(post.id));
+  let activity;
+  if (action === "Symposium") {
+    activity = await SymposiumTracking.find({
+      article_id: { $in: itemIds },
+    })
+      .sort({ created_at: -1 })
+      .lean();
+  } else {
+    activity = await Tracking.find({
+      action,
+      article_id: { $in: itemIds },
+    })
+      .sort({ created_at: -1 })
+      .lean();
+  }
+
+  if (!activity.length) {
+    return {
+      heading: "NA",
+      views: 0,
+      allCounts: 0,
+      groupedCounts: {},
+      allCountsData: {},
+      totalUniqueViews: 0,
+      totalViews: 0,
+      totalSharedViews: {},
+      uniqueSharedViews: {},
+    };
+  }
+
+  const userIds = [...new Set(activity.map((a) => a.user_id))];
+
+  const validUsers = await prisma.users.findMany({
+    where: {
+      id: { in: userIds },
+    },
+    select: { id: true },
+  });
+
+  const validUserSet = new Set(validUsers.map((u) => u.id));
+  const filteredActivity = activity.filter((a) => validUserSet.has(a.user_id));
+
+  const groupedCounts = {};
+  const allCounts = {};
+  const uniqueUserIds = new Set();
+
+  for (const a of filteredActivity) {
+    if (!groupedCounts[a.article_id]) groupedCounts[a.article_id] = new Set();
+    groupedCounts[a.article_id].add(a.user_id);
+
+    allCounts[a.article_id] = (allCounts[a.article_id] || 0) + 1;
+    uniqueUserIds.add(a.user_id);
+  }
+
+  for (const id in groupedCounts) {
+    groupedCounts[id] = groupedCounts[id].size;
+  }
+
+  
+
+   const itemViews = items.map((item) => {
+    const totalViews = allCounts[item.id] || [];
+    const uniqueViews = groupedCounts[item.id] || [];
+
+    const viewData = {
+      id: item.id,
+      title: item.heading || item.title,
+      unique: uniqueViews,
+      total: totalViews,
+    };
+
+    // Preserve extra fields if present
+    [
+      "thumbnail",
+      "sub_heading",
+      "location",
+      "days_left",
+      "total_days",
+      "days_progress_percentage",
+      "cover_image",
+    ].forEach((field) => {
+      if (item[field] && item[field] !== 0) {
+        viewData[field] = item[field];
+      }
+    });
+
+    return viewData;
+  });
+
+  return itemViews;
+};

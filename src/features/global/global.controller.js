@@ -28,8 +28,18 @@ export const calculateUserRegionStats = asyncHandler(async (req, res) => {
 });
 
 export const getDashboardData = asyncHandler(async (req, res) => {
-  const createdBy = req.body.user_id;
+  const createdBy = req.createdBy.id;
   const data = await globalApiService.getDashboardDataService(createdBy);
+  return sendResponse(
+    res,
+    200,
+    "Dashboard analytics fetched successfully.",
+    data
+  );
+});
+
+export const dashboardCron = asyncHandler(async (req, res) => {
+  const data = await globalApiService.dashboardCronService(req);
   return sendResponse(
     res,
     200,

@@ -8,6 +8,7 @@ import VideoTracking from "../../database/models/mongodb/VideoTracking.js";
 import {
   ignoreIds,
   getSelectedDatesQueryRaw,
+  getItemViews,
 } from "../../core/utils/helper.js";
 import { countryRegionMap } from "../../core/utils/variables/countryRegionMap.js";
 import dayjs from "dayjs";
@@ -561,6 +562,126 @@ export const getDashboardDataService = async (createdBy) => {
     ...result,
     graph_data: parsedGraphData,
   };
+};
+
+
+export const getDashboardAnalytics = async (isCron = false ,body ,createdBy) => {
+    const data = {};
+    console.log(createdBy,'createdBy');
+    const posts = await prisma.highlight.findMany({
+      where: { live_status: 1 , user_id : createdBy},
+      select: {
+        id: true,
+        heading: true,
+        sub_heading: true,
+        image_url: true,
+      },
+    });
+    data.highlights = await getItemViews(posts, "Highlights", body);
+    return data;
+    let events = await prisma.event.findMany({
+      select: {
+        id: true,
+        heading: true,
+        date: true,
+        end_date: true,
+        start_time: true,
+        end_time: true,
+        mode: true,
+        image_url: true,
+        live_status: true,
+        created_at: true,
+        poster_url: true,
+        timezone: true,
+        address: true,
+        real_event_id: true,
+      },
+    });
+
+    events = events
+      .filter((event) => event.current_event_status === "Upcoming")
+      .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+    data.events = await getItemViews(
+      events,
+      await prisma.tracking.findMany({ where: { action: "Event" } })
+    );
+
+    const videos = await prisma.video.findMany({
+      where: { live_status: 1 },
+      select: {
+        id: true,
+        heading: true,
+        sub_heading: true,
+        video_url: true,
+        poster_url: true,
+        video_duration: true,
+        live_status: true,
+      },
+    });
+
+    const videoViews = await getItemViews(
+      videos,
+      await prisma.video_tracking.findMany({ where: { action: "Expert opinions" } })
+    );
+    data.expert_opinions = await getVideosRatings(videoViews);
+    const questions = await prisma.question.findMany({
+      where: { live_status: 1 },
+      orderBy: { created_at: "desc" },
+      take: 1,
+      include: {
+        option: {
+          select: {
+            id: true,
+            question_id: true,
+            question_option: true,
+            created_at: true,
+            userAnswers: {
+              select: {
+                id: true,
+                option_id: true,
+                user_id: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    data.your_opinions = await graphDataTable(questions);
+    if (isCron) {
+      return data;
+    }
+
+    return data;
+    
+};
+export const dashboardCronService = async (req) => {
+  const createdBy = req.createdBy.id;
+  const analyticsData = {
+    dashboard_analytics: await getDashboardAnalytics(true,req.body,createdBy),
+    // hcp_analytics: await getHcpsAnalytics(true),
+    // symposium_analytics: await getSymposiumAnalytics(true),
+  };
+  return analyticsData;
+
+  // return prisma.cis_graph_data.upsert({
+  //   where: {
+  //     graph_name_send_by: { graph_name: "dashboard_analytics", send_by: createdBy },
+  //   },
+  //   update: {
+  //     distribute_id: 0,
+  //     graph_data: JSON.stringify(analyticsData),
+  //     updated: new Date(),
+  //   },
+  //   create: {
+  //     graph_name: "dashboard_analytics",
+  //     send_by: createdBy,
+  //     distribute_id: 0,
+  //     graph_data: JSON.stringify(analyticsData),
+  //     updated: new Date(),
+  //   },
+  // });
 };
 
 export const processAnalytics = async (req) => {

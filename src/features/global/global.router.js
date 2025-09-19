@@ -11,5 +11,6 @@ router.post("/get-analytics",globalApiController.getAnalytics);
 
 // Dashboard API's And Cron
 router.get("/get-dashboard-data",globalApiController.getDashboardData);
+router.get("/dashboard-cron",globalApiController.dashboardCron);
 
 export default router;
