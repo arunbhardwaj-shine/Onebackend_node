@@ -36,7 +36,7 @@ export const sendResponse = (
   data = null,
   extraKeys = {}
 ) => {
-  res.status(status).json({ status, message, ...extraKeys, data });
+  res.status(status).json({ status, message, data ,...extraKeys });
 };
 
 export const sendPromotionalResponse = (res, status, data = null) => {

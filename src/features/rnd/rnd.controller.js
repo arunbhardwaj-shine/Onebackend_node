@@ -6,32 +6,33 @@ import utc from "dayjs/plugin/utc.js";
 
 dayjs.extend(utc);
 
+const formatDate = (date) =>
+  date ? dayjs(date).format("DD-MMM-YYYY | hh:mm A [UTC]") : null;
+
 // ---------------- IRT Count ----------------
 export const getIrtCount = asyncHandler(async (req, res) => {
-  const createdBy = req.body.user_id;
-  const categoryCounts = await analyticsService.calculateIrtCounts(createdBy, true);
-
+  const { user_id } = req.body;
+  const categoryCounts = await analyticsService.calculateIrtCounts(user_id, true);
   return sendResponse(res, 200, "IRT Count", categoryCounts);
 });
 
 export const getAllIrtCount = asyncHandler(async (req, res) => {
-  const createdBy = req.body.user_id;
-  const categoryCounts = await analyticsService.calculateIrtCounts(createdBy, false);
-
+  const { user_id } = req.body;
+  const categoryCounts = await analyticsService.calculateIrtCounts(user_id, false);
   return sendResponse(res, 200, "IRT Count", categoryCounts);
 });
 
 // ---------------- Training Completion ----------------
 export const trainingCompletion = asyncHandler(async (req, res) => {
-  const createdBy = req.body.user_id;
-  const sync = parseInt(req.body.sync || 0);
-  const initial = parseInt(req.body.initial || 0);
+  const { user_id, sync = 0, initial = 0 } = req.body;
+  const syncFlag = parseInt(sync);
+  const initialFlag = parseInt(initial);
 
-  if (sync === 1) {
-    const data = await analyticsService.trainingCompletionCron(createdBy);
+  if (syncFlag === 1) {
+    const data = await analyticsService.trainingCompletionCron(user_id);
 
     const query = await prisma.cis_graph_data.findFirst({
-      where: { graph_name: "training_completion_v2", send_by: createdBy },
+      where: { graph_name: "training_completion_v2", send_by: user_id },
       select: { updated: true },
       orderBy: { updated: "desc" },
     });
@@ -41,30 +42,22 @@ export const trainingCompletion = asyncHandler(async (req, res) => {
       200,
       "Training completion list retrieved successfully.",
       data,
-      {
-        updated: query
-          ? dayjs(query.updated).format("DD-MMM-YYYY | hh:mm A [UTC]")
-          : null,
-      }
+      { updated: formatDate(query?.updated) }
     );
   }
 
   const record = await prisma.cis_graph_data.findFirst({
-    where: { graph_name: "training_completion_v2", send_by: createdBy },
+    where: { graph_name: "training_completion_v2", send_by: user_id },
     orderBy: { updated: "desc" },
   });
 
-  if (initial === 1) {
+  if (initialFlag === 1) {
     return sendResponse(
       res,
       200,
       "Training completion list retrieved successfully.",
       [],
-      {
-        updated: record
-          ? dayjs(record.updated).format("DD-MMM-YYYY | hh:mm A [UTC]")
-          : null,
-      }
+      { updated: formatDate(record?.updated) }
     );
   }
 
@@ -75,11 +68,9 @@ export const trainingCompletion = asyncHandler(async (req, res) => {
   let data;
   try {
     data = JSON.parse(record.graph_data);
-  } catch (err) {
+  } catch {
     return sendResponse(res, 500, "Error decoding JSON data.", [], {
-      updated: record.updated
-        ? dayjs(record.updated).format("DD-MMM-YYYY | hh:mm A [UTC]")
-        : null,
+      updated: formatDate(record.updated),
     });
   }
 
@@ -88,18 +79,13 @@ export const trainingCompletion = asyncHandler(async (req, res) => {
     200,
     "Training completion list retrieved successfully.",
     data,
-    {
-      updated: record.updated
-        ? dayjs(record.updated).format("DD-MMM-YYYY | hh:mm A [UTC]")
-        : null,
-    }
+    { updated: formatDate(record.updated) }
   );
 });
 
 export const trainingCompletionCronController = asyncHandler(async (req, res) => {
-  const createdBy = req.body.user_id;
-  const data = await analyticsService.trainingCompletionCron(createdBy);
-
+  const { user_id } = req.body;
+  const data = await analyticsService.trainingCompletionCron(user_id);
   return sendResponse(
     res,
     200,
@@ -109,19 +95,16 @@ export const trainingCompletionCronController = asyncHandler(async (req, res) =>
 });
 
 export const trainingCompletionDown = asyncHandler(async (req, res) => {
-  const userId = req.body.user_id;
-  const training_status_code = req.body.training_status_code;
-  const createdBy = req.body.created_by;
-  let trainingStatusCode = training_status_code || 1;
+  const { user_id, training_status_code = 1, created_by } = req.body;
 
-  if (trainingStatusCode == 2 && !createdBy) {
-    return res.status(400).json({ error: "created_by is required" });
+  if (parseInt(training_status_code) === 2 && !created_by) {
+    return sendResponse(res, 400, "created_by is required", null);
   }
 
   const result = await analyticsService.getTrainingCompletion(
-    userId,
-    createdBy,
-    trainingStatusCode
+    user_id,
+    created_by,
+    training_status_code
   );
 
   return sendResponse(
@@ -133,36 +116,33 @@ export const trainingCompletionDown = asyncHandler(async (req, res) => {
 });
 
 // ---------------- Site Registration ----------------
-
 export const siteRegistration = asyncHandler(async (req, res) => {
-  const createdBy = req.body.user_id;
-
-  let finalSort = 0; 
-
-  if (req.method === "POST") {
-    // const sort = req.body.sort;
-    const sort = req.body.sort;
-    finalSort = (sort == 0 || sort === undefined) ? 0 : sort;
-  }
+  const { user_id, sort } = req.body;
+  const finalSort = sort === undefined || sort == 0 ? 0 : sort;
 
   const { formattedData, totalSites } =
-    await analyticsService.getSiteRegistrationData(createdBy, finalSort);
+    await analyticsService.getSiteRegistrationData(user_id, finalSort);
 
-  return sendResponse(res, 200, "Graph Of All Registration By IRTs", {
-    data: formattedData,
-    total_sites: totalSites,
-  });
+  return sendResponse(
+    res,
+    200,
+    "Graph Of All Registration By IRTs",
+    { data: formattedData },
+    { total_sites: totalSites }
+  );
 });
 
-
 export const siteRegistrationList = asyncHandler(async (req, res) => {
-  const createdBy = req.body.user_id;
+  const { user_id } = req.body;
 
   const { formattedData, totalSites } =
-    await analyticsService.getSiteRegistrationList(createdBy);
+    await analyticsService.getSiteRegistrationList(user_id);
 
-  return sendResponse(res, 200, "Listing Of All Registration By IRTs", {
-    data: formattedData,
-    total_sites: totalSites,
-  });
+  return sendResponse(
+    res,
+    200,
+    "Listing Of All Registration By IRTs",
+    formattedData,
+    { total_sites: totalSites }
+  );
 });
